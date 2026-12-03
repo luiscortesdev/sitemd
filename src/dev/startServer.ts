@@ -4,10 +4,18 @@ import { createServer } from "http"
 
 import { logger } from "../utils/index.js"
 
-export async function startServer(outDir: string, port = 3000) {
+export async function startServer(outDir: string, port = 3000, host = "127.0.0.1") {
+    const root = path.resolve(outDir)
 
     const server = createServer(async (req, res) => {
-        let filePath = path.join(outDir, req.url || "")
+        let filePath = path.resolve(root, "." + (req.url || "/"))
+
+        // Refuse anything that resolves outside the output folder (e.g. "/../../file")
+        if (filePath !== root && !filePath.startsWith(root + path.sep)) {
+            res.writeHead(403)
+            res.end("Forbidden")
+            return
+        }
 
         try {
             let file = await fs.stat(filePath)
@@ -25,7 +33,7 @@ export async function startServer(outDir: string, port = 3000) {
         }
     })
 
-    server.listen(port, () => {
+    server.listen(port, host, () => {
         logger.info(`DEV SERVER RUNNING AT http://localhost:${port}`)
     })
 

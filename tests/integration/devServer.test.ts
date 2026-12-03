@@ -1,0 +1,67 @@
+import os from "os"
+import path from "path"
+import http from "http"
+import fs from "fs-extra"
+import type { AddressInfo } from "net"
+import { describe, it, expect, beforeAll, afterAll } from "vitest"
+
+import { startServer } from "../../src/dev/startServer"
+
+// Sends the path exactly as given (like `curl --path-as-is`), without normalizing "..".
+function rawGet(port: number, requestPath: string): Promise<{ status: number, body: string }> {
+    return new Promise((resolve, reject) => {
+        const req = http.request({ host: "127.0.0.1", port, path: requestPath, method: "GET" }, (res) => {
+            let body = ""
+            res.on("data", (chunk) => body += chunk)
+            res.on("end", () => resolve({ status: res.statusCode || 0, body }))
+        })
+        req.on("error", reject)
+        req.end()
+    })
+}
+
+describe("SiteMD Dev Server file serving", () => {
+    let tmpRoot: string
+    let outDir: string
+    let server: http.Server
+    let port: number
+
+    beforeAll(async () => {
+        tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-devserver-"))
+        outDir = path.join(tmpRoot, "output")
+
+        await fs.outputFile(path.join(outDir, "index.html"), "<h1>home</h1>")
+        await fs.outputFile(path.join(outDir, "about", "index.html"), "<h1>about</h1>")
+        await fs.outputFile(path.join(tmpRoot, "secret.txt"), "TOP_SECRET")
+        // A sibling folder whose name starts with the output folder's name
+        await fs.outputFile(path.join(tmpRoot, "output-private", "secret.txt"), "SIBLING_SECRET")
+
+        server = await startServer(outDir, 0)
+        if (!server.listening) {
+            await new Promise<void>((resolve) => server.once("listening", () => resolve()))
+        }
+        port = (server.address() as AddressInfo).port
+    })
+
+    afterAll(async () => {
+        await new Promise<void>((resolve) => server.close(() => resolve()))
+        await fs.remove(tmpRoot)
+    })
+
+    it("serves files and directory indexes inside the output folder", async () => {
+        expect(await rawGet(port, "/")).toEqual({ status: 200, body: "<h1>home</h1>" })
+        expect(await rawGet(port, "/about")).toEqual({ status: 200, body: "<h1>about</h1>" })
+    })
+
+    it("refuses path traversal outside the output folder", async () => {
+        for (const requestPath of ["/../secret.txt", "/about/../../secret.txt", "/../output-private/secret.txt"]) {
+            const res = await rawGet(port, requestPath)
+            expect([403, 404]).toContain(res.status)
+            expect(res.body).not.toContain("SECRET")
+        }
+    })
+
+    it("listens on the loopback interface by default", () => {
+        expect((server.address() as AddressInfo).address).toBe("127.0.0.1")
+    })
+})
