@@ -23,11 +23,11 @@ export const logger = {
     },
 
     warning(...args: any[]) {
-        console.log(chalk.yellowBright.bold("\n", "⚠️ ", ...args, "\n"))
+        console.error(chalk.yellowBright.bold("\n", "⚠️ ", ...args, "\n"))
     },
 
     error(...args: any[]) {
-        console.log(chalk.redBright.bold("\n", "❌ ", ...args, "\n"))
+        console.error(chalk.redBright.bold("\n", "❌ ", ...args, "\n"))
     },
 
     process(...args: any[]) {
