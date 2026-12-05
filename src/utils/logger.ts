@@ -1,4 +1,4 @@
-import chalk from "chalk"
+import chalk, { chalkStderr } from "chalk"
 
 let isDebugMode: boolean = false
 
@@ -23,11 +23,11 @@ export const logger = {
     },
 
     warning(...args: any[]) {
-        console.error(chalk.yellowBright.bold("\n", "⚠️ ", ...args, "\n"))
+        console.error(chalkStderr.yellowBright.bold("\n", "⚠️ ", ...args, "\n"))
     },
 
     error(...args: any[]) {
-        console.error(chalk.redBright.bold("\n", "❌ ", ...args, "\n"))
+        console.error(chalkStderr.redBright.bold("\n", "❌ ", ...args, "\n"))
     },
 
     process(...args: any[]) {
