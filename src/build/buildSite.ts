@@ -92,7 +92,7 @@ export async function buildSite({ dev }: { dev: boolean }) {
             html = rawData.html
         }
 
-        logger.debug(`PAGE DATA ${path}: `, util.inspect(data, {depth:null}))
+        logger.debug(`PAGE DATA ${page.absolutePath}: `, util.inspect(data, {depth:null}))
 
         parsedPages.push({
             page,

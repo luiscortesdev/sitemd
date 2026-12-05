@@ -19,5 +19,5 @@ _site
 /sitemd.config.js
 
 # Testing Output Folders
-/test/fixtures/dev-site
-/test/fixtures/cmd-site
+/tests/fixtures/dev-site
+/tests/fixtures/cmd-site
