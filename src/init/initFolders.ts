@@ -9,7 +9,7 @@ import type { NewFolderTypes } from "./init.types.js"
 export async function initFolders(folders: NewFolderTypes[]) {
     const root = process.cwd()
 
-    folders.forEach(async (folder) => {
+    for (const folder of folders) {
         const folderDir = path.join(root, folder)
 
         if (!fsSync.existsSync(folderDir)) {
@@ -18,5 +18,5 @@ export async function initFolders(folders: NewFolderTypes[]) {
         } else {
             logger.notice(`${folder.toUpperCase()} DIRECTORY EXISTS. SKIPPING...`)
         }
-    })
+    }
 }
