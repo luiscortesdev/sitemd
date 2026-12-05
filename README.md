@@ -94,9 +94,10 @@ const config = {
         "url": "http://localhost:3000"
     },
 
-    // Dev server port configuration
+    // Dev server configuration
     "dev": {
-        "port": 3000
+        "port": 3000,
+        "host": "127.0.0.1" // Use "0.0.0.0" to make the dev server reachable from your network
     },
     
     // Current SiteMD project theme

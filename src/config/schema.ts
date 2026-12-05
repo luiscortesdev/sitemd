@@ -13,6 +13,10 @@ export const DevConfigSchema = z.object({
         .min(1)
         .max(65535)
         .default(3000),
+    host: z
+        .string()
+        .min(1)
+        .default("127.0.0.1"),
 }).partial()
 
 export const ConfigSchema = z.object({

@@ -20,7 +20,7 @@ export async function runDev() {
 
     timer("Build", initialBuildStart)
 
-    const server = await startServer(outputDir, config.dev.port)
+    const server = await startServer(outputDir, config.dev.port, config.dev.host)
     const reload = attachLiveReload(server)
 
     let isBuilding = false
