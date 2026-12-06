@@ -58,4 +58,32 @@ describe("logger stream color handling", () => {
         logger.info("plain");
         expect(spy.mock.calls[0][0]).toContain("");
     });
+
+    it("keeps stack traces in the warning output", () => {
+        const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+        const err = new Error("test warning");
+        logger.warning("BUILD WARNING: ", err)
+        expect(spy.mock.calls[0]).toContain(err)
+    })
+
+    it("keeps stack traces in the error output", () => {
+        const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+        const err = new Error("test error");
+        logger.error("BUILD FAILED: ", err)
+        expect(spy.mock.calls[0]).toContain(err)
+    })
+
+    it("keeps objects unchanged in the warning output", () => {
+        const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+        const obj  = {"page": "about"}
+        logger.warning(obj)
+        expect(spy.mock.calls[0]).toContain(obj)
+    })
+
+    it("keeps objects unchanged in the error output", () => {
+        const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+        const obj  = {"page": "about"}
+        logger.error(obj)
+        expect(spy.mock.calls[0]).toContain(obj)
+    })
 });
