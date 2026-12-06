@@ -1,7 +1,7 @@
 import fs from "fs/promises"
 import fsSync from "fs"
 import path from "path"
-import chalk from "chalk"
+import { chalkStderr } from "chalk"
 import { fileURLToPath } from "url"
 
 import { loadConfig, saveConfig } from "../config/index.js"
@@ -25,7 +25,7 @@ export async function initTheme(theme: string) {
     }
 
     if (fsSync.existsSync(destinationDir)) {
-        logger.error(`A THEME FOLDER ALREADY EXISTS AT ${destinationDir}!\n`, chalk.blueBright(`RUN 'sitemd addtheme' `), ` TO ADD A THEME TO AN EXISTING SITEMD PROJECT OR TO SWITCH THEMES.`)      
+        logger.error(`A THEME FOLDER ALREADY EXISTS AT ${destinationDir}!\n`, chalkStderr.blueBright(`RUN 'sitemd addtheme' `), ` TO ADD A THEME TO AN EXISTING SITEMD PROJECT OR TO SWITCH THEMES.`)      
 
         throw new Error("THEME FOLDER ALREADY EXISTS.")
     }
