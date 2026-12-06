@@ -1,5 +1,7 @@
 import chalk, { chalkStderr } from "chalk"
 
+import type { ChalkInstance } from "chalk"
+
 let isDebugMode: boolean = false
 
 export function setDebugMode(state: boolean) {
@@ -7,6 +9,10 @@ export function setDebugMode(state: boolean) {
         console.log(chalk.green("SET DEBUG MODE TO ", state))
     
     isDebugMode = state
+}
+
+function styleStrings(style: ChalkInstance, args: unknown[]) {
+    return args.map((arg) => typeof arg === "string" ? style(arg) : arg)
 }
 
 export const logger = {
@@ -23,11 +29,11 @@ export const logger = {
     },
 
     warning(...args: any[]) {
-        console.error(chalkStderr.yellowBright.bold("\n", "⚠️ ", ...args, "\n"))
+        console.error(...styleStrings(chalkStderr.yellowBright.bold, ["\n", "⚠️ ", ...args, "\n"]))
     },
 
     error(...args: any[]) {
-        console.error(chalkStderr.redBright.bold("\n", "❌ ", ...args, "\n"))
+        console.error(...styleStrings(chalkStderr.redBright.bold, ["\n", "❌ ", ...args, "\n"]))
     },
 
     process(...args: any[]) {
