@@ -10,17 +10,29 @@ import { directoryEmpty, logger } from "../utils/index.js"
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
+export function themeDirFor(theme: string) {
+    return path.join(__dirname, "../templates/themes", theme)
+}
+
+export async function themeExists(theme: string) {
+    try {
+        await fs.access(themeDirFor(theme))
+        return true
+    } catch {
+        return false
+    }
+}
+
 export async function initTheme(theme: string) {
     const config = await loadConfig()
-    const themeDir = path.join(__dirname, "../templates/themes", theme)
+    const themeDir = themeDirFor(theme)
     const destinationDir = path.join(process.cwd(), config.themeDir)
     
     try {
         await fs.access(themeDir)
     } catch {
-        logger.error(`${theme} DOES NOT EXIST IN ${themeDir}! PLEASE ENTER A VALID THEME! AN EMPTY THEME DIRECTORY HAS BEEN CREATED.`)
-        await fs.mkdir(destinationDir)
-        
+        logger.error(`${theme} DOES NOT EXIST IN ${themeDir}! PLEASE ENTER A VALID THEME!`)
+
         throw new Error(`THEME ${theme} COULD NOT BE FOUND.`)
     }
 
