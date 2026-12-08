@@ -1,10 +1,18 @@
-import { describe, it, expect, vi, afterEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import fs from "fs/promises"
 import fsSync from "fs"
 import os from "os"
 import path from "path"
+import { pathToFileURL } from "url"
 
+import { init } from "../../src/commands/index"
 import { runInit } from "../../src/init/runInit"
+
+async function readSavedConfig(root: string): Promise<{ theme?: string }> {
+    const configUrl = `${pathToFileURL(path.join(root, "sitemd.config.js")).href}?t=${Date.now()}-${Math.random()}`
+    const imported = await import(configUrl)
+    return imported.default ?? imported
+}
 
 describe("runInit theme validation", () => {
     const originalDir = process.cwd()
@@ -42,5 +50,87 @@ describe("runInit theme validation", () => {
             expect(fsSync.existsSync(path.join(tmpDir, entry))).toBe(true)
         }
         expect(fsSync.existsSync(path.join(tmpDir, "theme", "layouts"))).toBe(true)
+    })
+})
+
+describe("sitemd init integration tests", () => {
+    const originalCwd = process.cwd()
+    let tmpDir: string | null = null
+
+    beforeEach(async () => {
+        tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-init-"))
+        process.chdir(tmpDir)
+        vi.spyOn(console, "log").mockImplementation(() => {})
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        vi.spyOn(console, "error").mockImplementation(() => {})
+    })
+
+    afterEach(async () => {
+        process.chdir(originalCwd)
+        vi.restoreAllMocks()
+        if (tmpDir) {
+            await fs.rm(tmpDir, { recursive: true, force: true })
+            tmpDir = null
+        }
+    })
+
+    it("initializes a fresh folder with the default theme", async () => {
+        await init({ theme: "default" })
+
+        expect(fsSync.existsSync(path.join(tmpDir!, "layouts"))).toBe(true)
+        expect(fsSync.existsSync(path.join(tmpDir!, "public"))).toBe(true)
+        expect(fsSync.existsSync(path.join(tmpDir!, "content", "index.md"))).toBe(true)
+        expect(fsSync.existsSync(path.join(tmpDir!, "theme", "layouts", "default.njk"))).toBe(true)
+        expect(fsSync.existsSync(path.join(tmpDir!, "theme", "content"))).toBe(false)
+        expect(fsSync.existsSync(path.join(tmpDir!, "sitemd.config.js"))).toBe(true)
+    })
+
+    it("copies starter content into empty content/ and removes theme/content for the minimal theme", async () => {
+        await init({ theme: "minimal" })
+
+        expect(fsSync.existsSync(path.join(tmpDir!, "content", "index.md"))).toBe(true)
+        expect(fsSync.existsSync(path.join(tmpDir!, "theme", "content"))).toBe(false)
+        expect(fsSync.existsSync(path.join(tmpDir!, "theme", "layouts", "default.njk"))).toBe(true)
+
+        const config = await readSavedConfig(tmpDir!)
+        expect(config.theme).toBe("minimal")
+    })
+
+    it("preserves existing user files in non-empty content/ and keeps theme/content intact", async () => {
+        const userContentDir = path.join(tmpDir!, "content")
+        const userPagePath = path.join(userContentDir, "index.md")
+        const userContent = "# Custom User Home\n"
+
+        await fs.mkdir(userContentDir, { recursive: true })
+        await fs.writeFile(userPagePath, userContent, "utf-8")
+
+        await init({ theme: "minimal" })
+
+        expect(await fs.readFile(userPagePath, "utf-8")).toBe(userContent)
+        expect(fsSync.existsSync(path.join(tmpDir!, "theme", "content", "index.md"))).toBe(true)
+
+        const config = await readSavedConfig(tmpDir!)
+        expect(config.theme).toBe("minimal")
+    })
+
+    it("does not modify an already-initialized project when rerun", async () => {
+        await init({ theme: "minimal" })
+
+        const configPath = path.join(tmpDir!, "sitemd.config.js")
+        const userPagePath = path.join(tmpDir!, "content", "index.md")
+        const themeLayoutPath = path.join(tmpDir!, "theme", "layouts", "default.njk")
+        const originalLayout = await fs.readFile(themeLayoutPath, "utf-8")
+        const customPage = "# Edited After Init\n"
+        const customConfig = (await fs.readFile(configPath, "utf-8")) + "\n// custom user comment\n"
+
+        await fs.writeFile(userPagePath, customPage, "utf-8")
+        await fs.writeFile(configPath, customConfig, "utf-8")
+
+        await init({ theme: "default" })
+
+        expect(await fs.readFile(userPagePath, "utf-8")).toBe(customPage)
+        expect(await fs.readFile(configPath, "utf-8")).toBe(customConfig)
+        expect(await fs.readFile(themeLayoutPath, "utf-8")).toBe(originalLayout)
+        expect(fsSync.existsSync(path.join(tmpDir!, "theme", "content"))).toBe(false)
     })
 })
