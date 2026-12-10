@@ -111,4 +111,18 @@ describe("runAddTheme theme validation", () => {
         expect(fsSync.existsSync(path.join(tmpDir, "theme", "marker.txt"))).toBe(true)
         expect(await readSavedConfig(tmpDir)).toMatchObject({ theme: "default" })
     })
+
+    it("defaults the replace prompt to No", async () => {
+        tmpDir = await makeProject()
+        process.chdir(tmpDir)
+
+        promptMock.mockResolvedValue({ rewriteTheme: false } as never)
+        vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await runAddTheme("minimal")
+
+        expect(promptMock).toHaveBeenCalledWith([
+            expect.objectContaining({ name: "rewriteTheme", default: false }),
+        ])
+    })
 })
