@@ -6,7 +6,7 @@ import type { CollectionsGraph } from "./collections.types.js";
 export async function buildCollectionsGraph(parsedPages: ParsedPages[]) {
     const cache = await loadCache()
 
-    let collectionsGraph: CollectionsGraph = {}
+    const collectionsGraph: CollectionsGraph = {}
     
     for (const { page, data, hash } of parsedPages) {
         const cached = cache.pages[page.absolutePath]

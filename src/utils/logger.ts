@@ -16,7 +16,7 @@ function styleStrings(style: ChalkInstance, args: unknown[]) {
 }
 
 export const logger = {
-    info(...args: any[]) {
+    info(...args: unknown[]) {
         const styled = styleStrings(chalk.whiteBright, args)
 
         // ensures strings with %s or %o aren't confused as placeholders
@@ -27,27 +27,27 @@ export const logger = {
         }
     },
 
-    notice(...args: any[]) {
+    notice(...args: unknown[]) {
         console.log(...styleStrings(chalk.whiteBright.bold, ["\n", "🚨 ", ...args, "\n"]))
     },
 
-    success(...args: any[]) {
+    success(...args: unknown[]) {
         console.log(...styleStrings(chalk.greenBright.bold, ["✅ ", ...args, "\n"]))
     },
 
-    warning(...args: any[]) {
+    warning(...args: unknown[]) {
         console.error(...styleStrings(chalkStderr.yellowBright.bold, ["\n", "⚠️ ", ...args, "\n"]))
     },
 
-    error(...args: any[]) {
+    error(...args: unknown[]) {
         console.error(...styleStrings(chalkStderr.redBright.bold, ["\n", "❌ ", ...args, "\n"]))
     },
 
-    process(...args: any[]) {
+    process(...args: unknown[]) {
         console.log(...styleStrings(chalk.blueBright.bold, ["🛠️ ", ...args]))
     },
 
-    debug(...args: any[]) {
+    debug(...args: unknown[]) {
         if (isDebugMode) {
             console.log("[DEBUG] ", ...args, "\n")
         }

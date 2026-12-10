@@ -23,8 +23,8 @@ export async function loadConfig(root=process.cwd()): Promise<SiteMDConfig> {
     } catch (err) {
         logger.error(`FAILED TO LOAD CONFIG AT ${configPath}.\n`)
         logger.notice("MAKE SURE IT EXISTS AND EXPORTS A DEFAULT CONFIG OBJECT.")
-        
-        throw new Error(`FAILED TO LOAD CONFIG AT ${configPath}`)
+
+        throw new Error(`FAILED TO LOAD CONFIG AT ${configPath}`, { cause: err })
     }
 
     const parsedConfig = ConfigSchema.parse(rawConfig)
@@ -46,8 +46,8 @@ export async function saveConfig(root=process.cwd(), config: SiteMDConfig): Prom
     } catch (err) {
         logger.error(`FAILED TO LOAD CONFIG AT ${configPath}.\n`)
         logger.notice("MAKE SURE IT EXISTS AND EXPORTS A DEFAULT CONFIG OBJECT.")
-        
-        throw new Error(`FAILED TO LOAD CONFIG AT ${configPath}`)
+
+        throw new Error(`FAILED TO LOAD CONFIG AT ${configPath}`, { cause: err })
     }
 
     const configObject = JSON.stringify(config, null, 4)

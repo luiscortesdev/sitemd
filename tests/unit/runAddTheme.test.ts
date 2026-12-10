@@ -7,7 +7,7 @@ import { pathToFileURL } from "url"
 
 import inquirer from "inquirer"
 
-import { runAddTheme } from "../../src/theme/runAddTheme"
+import { runAddTheme } from "../../src/theme/runAddTheme.js"
 
 vi.mock("inquirer", () => ({ default: { prompt: vi.fn() } }))
 

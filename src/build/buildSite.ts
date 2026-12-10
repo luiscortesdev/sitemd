@@ -31,8 +31,8 @@ export async function buildSite({ dev }: { dev: boolean }) {
     // Get every layout and it's parents
     const layoutGraph = await buildLayoutGraph(layoutsDir, themeLayouts)
 
-    let changedLayouts: string[] = []
-    let invalidatedLayouts: string[] = []
+    const changedLayouts: string[] = []
+    const invalidatedLayouts: string[] = []
 
     // Invalidate the layouts whose content have been edited
     for (const layout of layoutGraph.keys()) {
@@ -72,14 +72,9 @@ export async function buildSite({ dev }: { dev: boolean }) {
 
         const cached = cache.pages[page.absolutePath]
 
-        let data = {
-            title: "",
-            description: "",
-            layout: "",
-        }
+        let data: ParsedPages["data"]
+        let html: string
 
-        let html = ""
-        
         // Only reused cached page parse if we are in dev mode
         if (cached && cached.hash === hash && dev) {
             data = cached.data

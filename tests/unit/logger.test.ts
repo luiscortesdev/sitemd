@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import chalk, { chalkStderr } from "chalk";
 import util from "node:util";
 
-import { logger } from "../../src/utils/logger";
+import { logger } from "../../src/utils/logger.js";
 
 describe("logger stream color handling", () => {
     const originalStdoutLevel = chalk.level;
@@ -18,14 +18,14 @@ describe("logger stream color handling", () => {
         const spy = vi.spyOn(console, "error").mockImplementation(() => {});
         logger.warning("heads up");
         expect(spy).toHaveBeenCalledOnce();
-        expect(spy.mock.calls[0].join(" ")).toContain("heads up");
+        expect(spy.mock.calls[0]?.join(" ")).toContain("heads up");
     });
 
     it("writes errors to stderr", () => {
         const spy = vi.spyOn(console, "error").mockImplementation(() => {});
         logger.error("boom");
         expect(spy).toHaveBeenCalledOnce();
-        expect(spy.mock.calls[0].join(" ")).toContain("boom");
+        expect(spy.mock.calls[0]?.join(" ")).toContain("boom");
     });
 
     it("colors warnings based on stderr support, not stdout", () => {
@@ -33,7 +33,7 @@ describe("logger stream color handling", () => {
         chalk.level = 0;
         chalkStderr.level = 2;
         logger.warning("heads up");
-        expect(spy.mock.calls[0][0]).toContain("");
+        expect(spy.mock.calls[0]?.[0]).toContain("");
     });
 
     it("leaves warnings uncolored when stderr has no color support", () => {
@@ -41,7 +41,7 @@ describe("logger stream color handling", () => {
         chalk.level = 2;
         chalkStderr.level = 0;
         logger.warning("heads up");
-        expect(spy.mock.calls[0][0]).not.toContain("");
+        expect(spy.mock.calls[0]?.[0]).not.toContain("");
     });
 
     it("colors errors based on stderr support, not stdout", () => {
@@ -49,7 +49,7 @@ describe("logger stream color handling", () => {
         chalk.level = 0;
         chalkStderr.level = 2;
         logger.error("boom");
-        expect(spy.mock.calls[0][0]).toContain("");
+        expect(spy.mock.calls[0]?.[0]).toContain("");
     });
 
     it("keeps info coloring based on stdout support", () => {
@@ -57,7 +57,7 @@ describe("logger stream color handling", () => {
         chalk.level = 2;
         chalkStderr.level = 0;
         logger.info("plain");
-        expect(util.format(...spy.mock.calls[0])).toContain("");
+        expect(util.format(...spy.mock.calls[0]!)).toContain("");
     });
 
     it("keeps stack traces in the warning output", () => {
@@ -123,7 +123,7 @@ describe("logger stdout methods keep non-string arguments", () => {
         chalk.level = 0;
         const label = method === "info" ? "PLAIN" : method.toUpperCase();
         logger[method](`${label} TEXT`, "more");
-        expect(util.format(...spy.mock.calls[0])).toBe(expected);
+        expect(util.format(...spy.mock.calls[0]!)).toBe(expected);
     });
 
     it("does not treat % in info's first argument as a format placeholder", () => {
@@ -131,7 +131,7 @@ describe("logger stdout methods keep non-string arguments", () => {
         chalk.level = 0;
         const files = [{ route: "/about" }];
         logger.info("FILES IN C:/sales/100%off:", files);
-        const [format, ...rest] = spy.mock.calls[0];
+        const [format, ...rest] = spy.mock.calls[0]!;
         expect(util.format(format, ...rest)).toBe(`FILES IN C:/sales/100%off: ${util.inspect(files)}`);
     });
 });

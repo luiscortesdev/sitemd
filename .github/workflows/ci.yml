@@ -7,6 +7,30 @@ on:
     branches: ["main"]
 
 jobs:
+  lint-and-typecheck:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Typecheck
+        run: npm run typecheck
+
+      - name: Run Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+
   test-and-build:
     runs-on: ${{ matrix.os }}
 

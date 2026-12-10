@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 
-import { areStringArraysEqual } from "../../src/utils/index"
-import { normalizePath } from "../../src/utils/index";
+import { areStringArraysEqual } from "../../src/utils/index.js"
+import { normalizePath } from "../../src/utils/index.js";
 
 describe("Utility Functions", () => {
     it("Should correctly compare two identical arrays", () => {

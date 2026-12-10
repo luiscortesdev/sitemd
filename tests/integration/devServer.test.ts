@@ -5,7 +5,7 @@ import fs from "fs-extra"
 import type { AddressInfo } from "net"
 import { describe, it, expect, beforeAll, afterAll } from "vitest"
 
-import { startServer } from "../../src/dev/startServer"
+import { startServer } from "../../src/dev/startServer.js"
 
 // Sends the path exactly as given (like `curl --path-as-is`), without normalizing "..".
 function rawGet(port: number, requestPath: string): Promise<{ status: number, body: string }> {

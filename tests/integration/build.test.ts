@@ -4,7 +4,7 @@ import matter from "gray-matter"
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest"
 import { JSDOM } from "jsdom"
 
-import { build } from "../../src/commands/build"
+import { build } from "../../src/commands/build.js"
 
 describe("SiteMD Build Pipeline", () => {
     const fixturePath = path.resolve(__dirname, "../fixtures/basic-site")
@@ -130,7 +130,7 @@ describe("SiteMD Build Pipeline", () => {
             expect(child.tagName).toBe("LI")
 
             const childATag = child.children[0]
-            const childATagInfo = posts[index]
+            const childATagInfo = posts[index]!
             
             expect(childATag.tagName).toBe("A")
             expect(childATag.innerHTML).toBe(childATagInfo.innerHTML)
@@ -161,7 +161,7 @@ describe("SiteMD Build Pipeline", () => {
         const indexPagePostA = indexPageDocument.querySelector("#posts > li > a")
         const indexHeading = indexPageDocument.getElementById("heading")
 
-        expect(indexPagePostA?.innerHTML).toBe(posts[0].innerHTML)
+        expect(indexPagePostA?.innerHTML).toBe(posts[0]!.innerHTML)
         expect(indexPagePostA?.getAttribute("href")).toBe("/blog/posts/post1")
 
         expect(indexHeading?.innerHTML).toBe("Welcome to the posts directory")
@@ -171,7 +171,7 @@ describe("SiteMD Build Pipeline", () => {
             const pagePostA = pageDocument.querySelector("#posts > li > a")
             const pageHeading = pageDocument.getElementById("heading")
 
-            expect(pagePostA?.innerHTML).toBe(posts[index + 1].innerHTML)
+            expect(pagePostA?.innerHTML).toBe(posts[index + 1]!.innerHTML)
             expect(pagePostA?.getAttribute("href")).toBe(`/blog/posts/post${page}`)
             
             expect(pageHeading?.innerHTML).toBe("Welcome to the posts directory")
@@ -186,8 +186,8 @@ describe("SiteMD Build Pipeline", () => {
 
         expect(indexPageNav?.children.length).toBe(1)
 
-        expect(indexPageNav?.children[0].getAttribute("href")).toBe("/directory/page/2")
-        expect(indexPageNav?.children[0].innerHTML.includes("Next")).toBe(true)
+        expect(indexPageNav?.children[0]?.getAttribute("href")).toBe("/directory/page/2")
+        expect(indexPageNav?.children[0]?.innerHTML.includes("Next")).toBe(true)
 
         pageFolder.forEach((page, index) => {
             const pageDocument = new JSDOM(fs.readFileSync(path.join(directoryPagesFolder, page, "index.html"), "utf-8")).window.document
@@ -197,19 +197,19 @@ describe("SiteMD Build Pipeline", () => {
             if (index === (pageFolder.length - 1)) {
                 expect(pageNav?.children.length).toBe(1)
 
-                expect(pageNav?.children[0].getAttribute("href")).toBe(`/directory/page/${pageFolder[index - 1]}`)
-                expect(pageNav?.children[0].innerHTML.includes("Previous")).toBe(true)
+                expect(pageNav?.children[0]?.getAttribute("href")).toBe(`/directory/page/${pageFolder[index - 1]}`)
+                expect(pageNav?.children[0]?.innerHTML.includes("Previous")).toBe(true)
 
                 return
             }
 
             expect(pageNav?.children.length).toBe(2)
 
-            expect(pageNav?.children[0].getAttribute("href")).toBe(((index - 1) === -1 ? `/directory/` : `/directory/page/${pageFolder[index - 1]}`))
-            expect(pageNav?.children[0].innerHTML.includes("Previous")).toBe(true)
+            expect(pageNav?.children[0]?.getAttribute("href")).toBe(((index - 1) === -1 ? `/directory/` : `/directory/page/${pageFolder[index - 1]}`))
+            expect(pageNav?.children[0]?.innerHTML.includes("Previous")).toBe(true)
 
-            expect(pageNav?.children[1].getAttribute("href")).toBe(`/directory/page/${pageFolder[index + 1]}`)
-            expect(pageNav?.children[1].innerHTML.includes("Next")).toBe(true)
+            expect(pageNav?.children[1]?.getAttribute("href")).toBe(`/directory/page/${pageFolder[index + 1]}`)
+            expect(pageNav?.children[1]?.innerHTML.includes("Next")).toBe(true)
         })
     })
 })
