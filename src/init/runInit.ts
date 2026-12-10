@@ -1,7 +1,7 @@
 import fsSync from "fs"
 import path from "path"
 
-import { initTheme, themeExists } from "./initTheme.js"
+import { availableThemes, initTheme, themeExists } from "./initTheme.js"
 import { initConfig } from "./initConfig.js"
 import { initFolders } from "./initFolders.js"
 import { logger } from "../utils/index.js"
@@ -15,7 +15,11 @@ export async function runInit(options: { theme: string }) {
     }
 
     if (!(await themeExists(options.theme))) {
+        const themes = await availableThemes()
         logger.error(`THEME ${options.theme} COULD NOT BE FOUND. PLEASE ENTER A VALID THEME!`)
+        if (themes.length > 0) {
+            logger.info(`AVAILABLE THEMES: ${themes.join(", ")}`)
+        }
         process.exit(1)
     }
 

@@ -5,6 +5,7 @@ import path from "path";
 import chalk, { chalkStderr } from "chalk";
 
 import { initTheme } from "../../src/init/initTheme";
+import { availableThemes, themeExists } from "../../src/init/initTheme";
 
 describe("initTheme error coloring", () => {
     const originalCwd = process.cwd();
@@ -42,5 +43,35 @@ describe("initTheme error coloring", () => {
         const rendered = spy.mock.calls[0].join(" ");
         expect(rendered).toContain("RUN 'sitemd addtheme'");
         expect(rendered).not.toContain("\x1b[");
+    });
+});
+
+describe("themeExists", () => {
+    it("accepts the bundled themes", async () => {
+        expect(await themeExists("default")).toBe(true);
+        expect(await themeExists("minimal")).toBe(true);
+    });
+
+    it("rejects a path that exists but is not a bundled theme", async () => {
+        expect(await themeExists("../core")).toBe(false);
+        expect(await themeExists("../themes")).toBe(false);
+        expect(await themeExists("..")).toBe(false);
+        expect(await themeExists(".")).toBe(false);
+    });
+
+    it("rejects a theme that does not exist", async () => {
+        expect(await themeExists("minimla")).toBe(false);
+        expect(await themeExists("")).toBe(false);
+    });
+
+    it("lists the bundled theme folders only", async () => {
+        const themes = await availableThemes();
+        expect(themes).toContain("default");
+        expect(themes).toContain("minimal");
+        expect(themes).toEqual([...themes].sort());
+        for (const theme of themes) {
+            expect(theme).not.toContain("/");
+            expect(theme).not.toContain("..");
+        }
     });
 });

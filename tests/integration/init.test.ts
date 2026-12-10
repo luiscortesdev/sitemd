@@ -51,6 +51,32 @@ describe("runInit theme validation", () => {
         }
         expect(fsSync.existsSync(path.join(tmpDir, "theme", "layouts"))).toBe(true)
     })
+
+    it("rejects a path that exists but is not a bundled theme and lists the bundled themes", async () => {
+        tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-init-"))
+        process.chdir(tmpDir)
+
+        const exitSpy = vi.spyOn(process, "exit").mockImplementation((code) => {
+            throw new Error(`process.exit(${code})`)
+        })
+        const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+        const logSpy = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        // "../core" resolves to templates/core, which exists but is not a bundled theme.
+        await expect(runInit({ theme: "../core" })).rejects.toThrow("process.exit(1)")
+        expect(exitSpy).toHaveBeenCalledWith(1)
+        for (const entry of ["layouts", "public", "content", "theme", "sitemd.config.js"]) {
+            expect(fsSync.existsSync(path.join(tmpDir, entry))).toBe(false)
+        }
+
+        const rendered = [...errorSpy.mock.calls, ...logSpy.mock.calls]
+            .map((call) => call.join(" "))
+            .join("\n")
+        expect(rendered).toContain("../core")
+        expect(rendered).toContain("AVAILABLE THEMES")
+        expect(rendered).toContain("default")
+        expect(rendered).toContain("minimal")
+    })
 })
 
 describe("sitemd init integration tests", () => {
