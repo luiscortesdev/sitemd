@@ -10,17 +10,24 @@ import { directoryEmpty, logger } from "../utils/index.js"
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
+const themesRoot = path.join(__dirname, "../templates/themes")
+
 export function themeDirFor(theme: string) {
-    return path.join(__dirname, "../templates/themes", theme)
+    return path.join(themesRoot, theme)
+}
+
+export async function availableThemes(): Promise<string[]> {
+    try {
+        const entries = await fs.readdir(themesRoot, { withFileTypes: true })
+        return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
+    } catch {
+        return []
+    }
 }
 
 export async function themeExists(theme: string) {
-    try {
-        await fs.access(themeDirFor(theme))
-        return true
-    } catch {
-        return false
-    }
+    const themes = await availableThemes()
+    return themes.includes(theme)
 }
 
 export async function initTheme(theme: string) {
@@ -28,10 +35,12 @@ export async function initTheme(theme: string) {
     const themeDir = themeDirFor(theme)
     const destinationDir = path.join(process.cwd(), config.themeDir)
     
-    try {
-        await fs.access(themeDir)
-    } catch {
+    if (!(await themeExists(theme))) {
+        const themes = await availableThemes()
         logger.error(`${theme} DOES NOT EXIST IN ${themeDir}! PLEASE ENTER A VALID THEME!`)
+        if (themes.length > 0) {
+            logger.info(`AVAILABLE THEMES: ${themes.join(", ")}`)
+        }
 
         throw new Error(`THEME ${theme} COULD NOT BE FOUND.`)
     }
