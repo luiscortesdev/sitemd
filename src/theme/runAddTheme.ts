@@ -1,54 +1,57 @@
 import fs from "fs/promises"
 import path from "path";
 import inquirer from "inquirer";
-import { fileURLToPath } from "url";
 
 import { loadConfig, saveConfig } from "../config/index.js";
+import { availableThemes, themeDirFor, themeExists } from "./themes.js";
 import { clearFolder, logger } from "../utils/index.js";
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
 
 export async function runAddTheme(theme: string) {
     const root = process.cwd()
     const config = await loadConfig()
 
-    const requestedThemePath = path.join(__dirname, `../templates/themes/${theme}`)
+    if (!(await themeExists(theme))) {
+        const themes = await availableThemes()
 
-    try {
-        await fs.access(requestedThemePath)
-        
-    } catch {
-        logger.error(`COULD NOT FIND ${theme} THEME. ENSURE IT EXISTS!`)
-        return
+        if (typeof theme !== "string" || theme.length === 0) {
+            logger.error("NO THEME GIVEN. PLEASE PROVIDE A THEME NAME!")
+        } else {
+            logger.error(`COULD NOT FIND ${theme} THEME. ENSURE IT EXISTS!`)
+        }
+
+        if (themes.length > 0) {
+            logger.info(`AVAILABLE THEMES: ${themes.join(", ")}`)
+        }
+
+        process.exit(1)
     }
 
-    inquirer.prompt(
+    const requestedThemePath = themeDirFor(theme)
+
+    const answer = await inquirer.prompt(
         [
             {
                 type: "confirm",
                 name: "rewriteTheme",
-                message: `ARE YOU SURE YOU WANT TO REPLACE YOU CURRENT THEME ${config.theme} WITH ${theme}? `,
+                message: `ARE YOU SURE YOU WANT TO REPLACE YOUR CURRENT THEME ${config.theme} WITH ${theme}? ANY LOCAL EDITS INSIDE THE THEME FOLDER WILL BE LOST. `,
             }
         ],
-    ).then(async (answer) => {
-        if (answer.rewriteTheme === false) {
-            return
-        }
+    )
 
-        if (answer.rewriteTheme == true) {
-            const userThemePath = path.join(root, config.themeDir)
+    if (answer.rewriteTheme !== true) {
+        return
+    }
 
-            await clearFolder(userThemePath)
+    const userThemePath = path.join(root, config.themeDir)
 
-            await fs.cp(requestedThemePath, path.join(root, config.themeDir), { recursive: true })
+    await clearFolder(userThemePath)
 
-            config.theme = theme
+    await fs.cp(requestedThemePath, path.join(root, config.themeDir), { recursive: true })
 
-            await saveConfig(root, config)
+    config.theme = theme
 
-            logger.success(`SUCESSFULLY ADDED THE ${theme} THEME TO YOUR PROJECT!`)
-            logger.info("THE CONTENT FOLDER WAS KEPT IN THE THEME FOLDER TO PREVENT CONTENT LOSS!")
-        }
-    })
+    await saveConfig(root, config)
+
+    logger.success(`SUCESSFULLY ADDED THE ${theme} THEME TO YOUR PROJECT!`)
+    logger.info("THE CONTENT FOLDER WAS KEPT IN THE THEME FOLDER TO PREVENT CONTENT LOSS!")
 }

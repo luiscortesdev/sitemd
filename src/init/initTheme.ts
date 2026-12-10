@@ -2,33 +2,12 @@ import fs from "fs/promises"
 import fsSync from "fs"
 import path from "path"
 import { chalkStderr } from "chalk"
-import { fileURLToPath } from "url"
 
 import { loadConfig, saveConfig } from "../config/index.js"
+import { availableThemes, themeDirFor, themeExists } from "../theme/themes.js"
 import { directoryEmpty, logger } from "../utils/index.js"
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
-
-const themesRoot = path.join(__dirname, "../templates/themes")
-
-export function themeDirFor(theme: string) {
-    return path.join(themesRoot, theme)
-}
-
-export async function availableThemes(): Promise<string[]> {
-    try {
-        const entries = await fs.readdir(themesRoot, { withFileTypes: true })
-        return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
-    } catch {
-        return []
-    }
-}
-
-export async function themeExists(theme: string) {
-    const themes = await availableThemes()
-    return themes.includes(theme)
-}
+export { availableThemes, themeDirFor, themeExists }
 
 export async function initTheme(theme: string) {
     const config = await loadConfig()
