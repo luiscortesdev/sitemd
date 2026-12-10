@@ -20,9 +20,9 @@ export async function directoryEmpty(path: string) {
         return entry == null
     } catch (error) {
         if (error instanceof Error) {
-            throw new Error(`INTERNAL ERROR CHECKING ITEMS IN ${path}: ${error.message}`)
+            throw new Error(`INTERNAL ERROR CHECKING ITEMS IN ${path}: ${error.message}`, { cause: error })
         } else {
-            throw new Error(`UNKNOWN INTERNAL ERROR OCCURRED IN directoryEmpty(): ${error}`);
+            throw new Error(`UNKNOWN INTERNAL ERROR OCCURRED IN directoryEmpty(): ${error}`, { cause: error });
         }
     }
 }
@@ -47,11 +47,11 @@ export async function clearFolder(path: string) {
         return
     } catch (error) {
         if (error instanceof Error) {
-            if ((error as any).code !== "ENOENT") {
-                throw new Error(`INTERNAL ERROR CLEARING FILES IN ${path}: ${error.message}`)
+            if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+                throw new Error(`INTERNAL ERROR CLEARING FILES IN ${path}: ${error.message}`, { cause: error })
             }
         } else {
-            throw new Error(`UNKNOWN INTERNAL ERROR OCCURRED IN clearFolder(): ${error}`);
+            throw new Error(`UNKNOWN INTERNAL ERROR OCCURRED IN clearFolder(): ${error}`, { cause: error });
         }
     }
 }

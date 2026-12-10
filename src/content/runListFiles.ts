@@ -9,7 +9,7 @@ export async function runListFiles() {
     const config = await loadConfig()
     const contentDir = config.contentDir
 
-    let files = await scanDir(path.resolve(root, contentDir), path.resolve(root, contentDir))
+    const files = await scanDir(path.resolve(root, contentDir), path.resolve(root, contentDir))
     logger.success("SCANNED FILES SUCCESSFULLY")
     logger.info(`FILES IN CONTENT DIRECTORY ${path.resolve(root, contentDir)}:\n\n`, files)
 }

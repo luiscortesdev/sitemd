@@ -27,12 +27,12 @@ export async function loadCache(root=process.cwd()): Promise<SiteMDCache> {
     try {
         await fs.access(cachePath)
 
-        let rawJson = await fs.readFile(
+        const rawJson = await fs.readFile(
             path.join(root, CACHE_DIR, CACHE_FILE),
             "utf-8",
         )
         rawCache = JSON.parse(rawJson)
-    } catch (err) {
+    } catch {
         // create a default cache from schema if it doesn't exist
         return SiteMDCacheSchema.parse({})
     }
@@ -48,7 +48,7 @@ export async function saveCache(root=process.cwd(), cache: SiteMDCache): Promise
 
     try {
         await fs.access(cachePath)
-    } catch (err) {
+    } catch {
         logger.notice(`CREATING NEW CACHE FILE AT ${cachePath}.\n`)
     }
 

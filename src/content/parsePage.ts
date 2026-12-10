@@ -12,8 +12,8 @@ import { logger } from '../utils/index.js'
 
 import type { Parsed } from '../build/index.js'
 
-function ensureValidString(value: any, fallback: string) {
-    if (value && typeof value === typeof fallback && value.trim().length > 0) {
+function ensureValidString(value: unknown, fallback: string) {
+    if (typeof value === "string" && value.trim().length > 0) {
         return value.trim()
     } else {
         return fallback
@@ -31,7 +31,7 @@ export async function parsePage(path: string): Promise<Parsed> {
 
     const file = await fs.readFile(path, "utf-8")
 
-    let { content, data } = matter(file)
+    const { content, data } = matter(file)
 
     logger.debug("PARSING: ", path)
     logger.debug(`FRONTMATTER DATA FOR ${path}: `, data)

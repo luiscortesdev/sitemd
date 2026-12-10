@@ -13,8 +13,8 @@ export async function clearCache() {
 
         logger.success("SUCCESSFULLY CLEARED CACHE IN .sitemd!")
     } catch (error) {
-        if (error instanceof Error) {
-            throw new Error(`COULD NOT CLEAR CACHE IN .sitemd!\n ERROR: ${error.message}!`)
-        }
+        const reason = error instanceof Error ? error.message : String(error)
+
+        throw new Error(`COULD NOT CLEAR CACHE IN .sitemd!\n ERROR: ${reason}!`, { cause: error })
     }
 }

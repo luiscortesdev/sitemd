@@ -18,7 +18,7 @@ export async function startServer(outDir: string, port = 3000, host = "127.0.0.1
         }
 
         try {
-            let file = await fs.stat(filePath)
+            const file = await fs.stat(filePath)
 
             if (file.isDirectory()) {
                 filePath = path.join(filePath, "index.html")
