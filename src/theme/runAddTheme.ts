@@ -33,7 +33,8 @@ export async function runAddTheme(theme: string) {
             {
                 type: "confirm",
                 name: "rewriteTheme",
-                message: `ARE YOU SURE YOU WANT TO REPLACE YOUR CURRENT THEME ${config.theme} WITH ${theme}? ANY LOCAL EDITS INSIDE THE THEME FOLDER WILL BE LOST. `,
+                message: `ARE YOU SURE YOU WANT TO REPLACE YOUR CURRENT THEME ${config.theme} WITH ${theme}? ANY LOCAL EDITS INSIDE THE THEME FOLDER WILL BE LOST.`,
+                default: false,
             }
         ],
     )
@@ -52,6 +53,6 @@ export async function runAddTheme(theme: string) {
 
     await saveConfig(root, config)
 
-    logger.success(`SUCESSFULLY ADDED THE ${theme} THEME TO YOUR PROJECT!`)
+    logger.success(`SUCCESSFULLY ADDED THE ${theme} THEME TO YOUR PROJECT!`)
     logger.info("THE CONTENT FOLDER WAS KEPT IN THE THEME FOLDER TO PREVENT CONTENT LOSS!")
 }
