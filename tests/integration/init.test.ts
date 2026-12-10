@@ -5,8 +5,8 @@ import os from "os"
 import path from "path"
 import { pathToFileURL } from "url"
 
-import { init } from "../../src/commands/index"
-import { runInit } from "../../src/init/runInit"
+import { init } from "../../src/commands/index.js"
+import { runInit } from "../../src/init/runInit.js"
 
 async function readSavedConfig(root: string): Promise<{ theme?: string }> {
     const configUrl = `${pathToFileURL(path.join(root, "sitemd.config.js")).href}?t=${Date.now()}-${Math.random()}`

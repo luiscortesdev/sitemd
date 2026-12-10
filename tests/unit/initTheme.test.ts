@@ -4,8 +4,8 @@ import os from "os";
 import path from "path";
 import chalk, { chalkStderr } from "chalk";
 
-import { initTheme } from "../../src/init/initTheme";
-import { availableThemes, themeExists } from "../../src/init/initTheme";
+import { initTheme } from "../../src/init/initTheme.js";
+import { availableThemes, themeExists } from "../../src/init/initTheme.js";
 
 describe("initTheme error coloring", () => {
     const originalCwd = process.cwd();
@@ -40,7 +40,7 @@ describe("initTheme error coloring", () => {
 
         await expect(initTheme("default")).rejects.toThrow("THEME FOLDER ALREADY EXISTS.");
         expect(spy).toHaveBeenCalledOnce();
-        const rendered = spy.mock.calls[0].join(" ");
+        const rendered = spy.mock.calls[0]!.join(" ");
         expect(rendered).toContain("RUN 'sitemd addtheme'");
         expect(rendered).not.toContain("\x1b[");
     });

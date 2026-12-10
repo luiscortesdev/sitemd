@@ -11,7 +11,7 @@ describe("initFolders", () => {
 
     it("waits for a missing folder to be created", async () => {
         vi.spyOn(fsSync, "existsSync").mockReturnValueOnce(false)
-        const creation = Promise.withResolvers<void>()
+        const creation = Promise.withResolvers<string | undefined>()
         const mkdir = vi.spyOn(fs, "mkdir").mockReturnValueOnce(creation.promise)
         let finished = false
         const initialization = initFolders(["content"]).then(() => {
@@ -20,7 +20,7 @@ describe("initFolders", () => {
 
         await setImmediate()
         const finishedBeforeCreation = finished
-        creation.resolve()
+        creation.resolve(undefined)
         await initialization
 
         expect(mkdir).toHaveBeenCalledWith(path.join(process.cwd(), "content"))
