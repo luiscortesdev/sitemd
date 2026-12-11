@@ -23,8 +23,12 @@ export async function buildLayoutGraph(layoutsDir: string, themeLayoutsDir: stri
                     sources.set(file, path.join(dir, file))
                 }
             }
-        } catch {
-            throw new Error(`INTERNAL ERROR: COULD NOT COLLECT ${dir} IN LAYOUT GRAPH. ENSURE ${dir} EXISTS IN THE PROJECT.`)
+        } catch (error) {
+            // Themes are optional, so a layouts folder that doesn't exist just adds no layouts.
+            // A page whose layout is in neither folder fails later with a message saying so.
+            if ((error as NodeJS.ErrnoException).code === "ENOENT") return
+
+            throw new Error(`COULD NOT READ THE LAYOUTS FOLDER ${dir}: ${(error as Error).message}`, { cause: error })
         }
     }
 
