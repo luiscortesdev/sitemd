@@ -125,17 +125,20 @@ describe("SiteMD Build Pipeline", () => {
 
         if (!outerUlTag) return
 
-        Array.from(outerUlTag.children).forEach((child: any, index) => {
+        Array.from(outerUlTag.children).forEach((child, index) => {
 
             expect(child.tagName).toBe("LI")
 
-            const childATag = child.children[0]
+            const childATag = child.querySelector<HTMLAnchorElement>("a")
+            expect(childATag).not.toBeNull()
+
+            if (!childATag) return
+
             const childATagInfo = posts[index]!
-            
-            expect(childATag.tagName).toBe("A")
+
             expect(childATag.innerHTML).toBe(childATagInfo.innerHTML)
             expect(childATag.href).toBe(childATagInfo.href)
-            
+
         })
     })
 

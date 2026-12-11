@@ -49,9 +49,11 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
     // Paths to top level files in the theme folder of the dev site
     const defaultLayoutThemePath = path.join(devFixturePath, "theme", "layouts", "default.njk")
 
+    type DevInstances = Awaited<ReturnType<typeof runDev>>
+
     // instances for devServer and fileWatcher for vitest
-    let devServer: any
-    let fileWatcher: any
+    let devServer: DevInstances["server"] | undefined
+    let fileWatcher: DevInstances["watcher"] | undefined
 
     // Data that will be used to test the posts
     let posts: { innerHTML: string, href: string }[] = []
@@ -115,9 +117,12 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
 
     // Clean up dev server after tests
     afterAll(async () => {
-        if (devServer) {
+        // copy the let into a const so the narrowing survives into the callback
+        const server = devServer
+
+        if (server) {
             await new Promise<void>((resolve, reject) => {
-                devServer.close((err?: Error) => {
+                server.close((err?: Error) => {
                     if (err) {
                         return reject(err)
                     }
@@ -128,11 +133,13 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
             })
         }
 
-        if (fileWatcher) {
-            fileWatcher.removeAllListeners()
+        const watcher = fileWatcher
+
+        if (watcher) {
+            watcher.removeAllListeners()
 
             try {
-                fileWatcher.close();
+                watcher.close();
             } catch (err) {
                 console.error("FILE WATCHER CLOSED WITH ERROR:", err);
             }
@@ -178,13 +185,16 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
 
         if (!outerUlTag) return
 
-        Array.from(outerUlTag.children).forEach((child: any, index) => {
+        Array.from(outerUlTag.children).forEach((child, index) => {
             expect(child.tagName).toBe("LI")
 
-            const childATag = child.children[0]
+            const childATag = child.querySelector<HTMLAnchorElement>("a")
+            expect(childATag).not.toBeNull()
+
+            if (!childATag) return
+
             const childATagInfo = posts[index]!
 
-            expect(childATag.tagName).toBe("A")
             expect(childATag.innerHTML).toBe(childATagInfo.innerHTML)
             expect(childATag.href).toBe(childATagInfo.href)
 
@@ -401,13 +411,16 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
 
                 if (!outerUlTag) return
 
-                Array.from(outerUlTag.children).forEach((child: any, index) => {
+                Array.from(outerUlTag.children).forEach((child, index) => {
                     expect(child.tagName).toBe("LI")
 
-                    const childATag = child.children[0]
+                    const childATag = child.querySelector<HTMLAnchorElement>("a")
+                    expect(childATag).not.toBeNull()
+
+                    if (!childATag) return
+
                     const childATagInfo = posts[index]!
 
-                    expect(childATag.tagName).toBe("A")
                     expect(childATag.innerHTML).toBe(childATagInfo.innerHTML)
                     expect(childATag.href).toBe(childATagInfo.href)
 
@@ -435,13 +448,16 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
 
                 if (!outerUlTag) return
 
-                Array.from(outerUlTag.children).forEach((child: any, index) => {
+                Array.from(outerUlTag.children).forEach((child, index) => {
                     expect(child.tagName).toBe("LI")
 
-                    const childATag = child.children[0]
+                    const childATag = child.querySelector<HTMLAnchorElement>("a")
+                    expect(childATag).not.toBeNull()
+
+                    if (!childATag) return
+
                     const childATagInfo = posts[index]!
 
-                    expect(childATag.tagName).toBe("A")
                     expect(childATag.innerHTML).toBe(childATagInfo.innerHTML)
                     expect(childATag.href).toBe(childATagInfo.href)
 
@@ -469,13 +485,16 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
 
                 if (!outerUlTag) return
 
-                Array.from(outerUlTag.children).forEach((child: any, index) => {
+                Array.from(outerUlTag.children).forEach((child, index) => {
                     expect(child.tagName).toBe("LI")
 
-                    const childATag = child.children[0]
+                    const childATag = child.querySelector<HTMLAnchorElement>("a")
+                    expect(childATag).not.toBeNull()
+
+                    if (!childATag) return
+
                     const childATagInfo = posts[index]!
 
-                    expect(childATag.tagName).toBe("A")
                     expect(childATag.innerHTML).toBe(childATagInfo.innerHTML)
                     expect(childATag.href).toBe(childATagInfo.href)
 
