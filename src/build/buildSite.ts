@@ -14,7 +14,31 @@ import { buildPaginatedPages, deletePagination } from "../pagination/index.js";
 
 import type { ParsedPages } from "./build.types.js";
 
-export async function buildSite({ dev }: { dev: boolean }) {
+/**
+ * Builds the site. In build mode the output is staged next to `_site` and
+ * swapped in only when every page has rendered, so a failed build leaves the
+ * previous one in place (issue #119); the staging folder is removed when the
+ * build throws, so nothing is left behind either.
+ */
+export async function buildSite(options: { dev: boolean }) {
+    try {
+        await buildInto(options)
+    } catch (error) {
+        if (!options.dev) {
+            try {
+                const config = await loadConfig()
+                const staging = `${path.join(process.cwd(), config._siteDir)}.tmp`
+                await fs.rm(staging, { recursive: true, force: true })
+            } catch {
+                // Cleanup is best effort; the build error is what matters.
+            }
+        }
+
+        throw error
+    }
+}
+
+async function buildInto({ dev }: { dev: boolean }) {
     const config = await loadConfig()
     const root = process.cwd()
 
@@ -56,12 +80,16 @@ export async function buildSite({ dev }: { dev: boolean }) {
         
     }
 
-    // If we are in build mode then we must clear out the _siteDir before rebuilding to ensure fresh content
+    // In build mode the site is written to a staging folder and only swapped
+    // into place once every page has rendered, so a build that fails part way
+    // leaves the last good _site untouched (issue #119).
+    const buildDir = dev ? outputDir : `${_siteDir}.tmp`
+
     if (!dev) {
-        await clearFolder(_siteDir)
+        await clearFolder(buildDir)
     }
 
-    await copyPublic(publicDir, themeDir, dev ? outputDir : _siteDir) // Switch folders based on dev bool
+    await copyPublic(publicDir, themeDir, buildDir) // Switch folders based on dev bool
 
     const pages = await scanDir(contentDir, contentDir) // Scan the directory for content pages
 
@@ -163,8 +191,8 @@ export async function buildSite({ dev }: { dev: boolean }) {
             for (const { html, pageNumber } of paginatedOutputs) {
                 const pagePath = 
                     pageNumber === 1 ? 
-                        path.join(dev ? outputDir : _siteDir, safeRoute, "index.html") : 
-                        path.join(dev ? outputDir : _siteDir, safeRoute, "page", String(pageNumber), "index.html")
+                        path.join(buildDir, safeRoute, "index.html") : 
+                        path.join(buildDir, safeRoute, "page", String(pageNumber), "index.html")
 
                 let outputHtml = html
 
@@ -184,7 +212,7 @@ export async function buildSite({ dev }: { dev: boolean }) {
             }
 
             const baseOutputPath = path.join(
-                dev ? outputDir : _siteDir,
+                buildDir,
                 page.route === "/" ? "" : safeRoute,
                 "index.html"
             )
@@ -211,7 +239,7 @@ export async function buildSite({ dev }: { dev: boolean }) {
         let outputHtml = await buildPage(collections, data, html)
 
         const outputPath = path.join(
-            dev ? outputDir : _siteDir,
+            buildDir,
             page.route === "/" ? "" : safeRoute,
             "index.html"
         )
@@ -245,4 +273,10 @@ export async function buildSite({ dev }: { dev: boolean }) {
 
     cache.collections = collectionsGraph
     await saveCache(root, cache)
+
+    // Every page rendered, so the previous build can be replaced now.
+    if (!dev) {
+        await fs.rm(_siteDir, { recursive: true, force: true })
+        await fs.rename(buildDir, _siteDir)
+    }
 }
