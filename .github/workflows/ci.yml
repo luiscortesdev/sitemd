@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: ["main"]
 
+# A newer push to the same PR cancels the run still in progress, so stale runs
+# don't hold runners. Runs on main are never cancelled, so every commit there
+# keeps its own result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint-and-typecheck:
     runs-on: ubuntu-latest
@@ -33,6 +40,8 @@ jobs:
 
   test-and-build:
     runs-on: ${{ matrix.os }}
+    # Fail fast if a test hangs instead of waiting for the 6-hour default.
+    timeout-minutes: 10
 
     strategy:
       fail-fast: false
@@ -41,6 +50,13 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         # Test on major versions of Node.js
         node-version: ["22.x", "24.x", "26.x"]
+        # macOS arm64 runners are scarce, so run macOS on one Node version only. Ubuntu and
+        # Windows cover every supported Node version.
+        exclude:
+          - os: macos-latest
+            node-version: "22.x"
+          - os: macos-latest
+            node-version: "26.x"
 
     steps:
       - name: Checkout Repository
