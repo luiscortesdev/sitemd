@@ -21,3 +21,6 @@ _site
 # Testing Output Folders
 /tests/fixtures/dev-site
 /tests/fixtures/cmd-site
+
+# Staging folder a build uses before swapping in _site
+_site.tmp

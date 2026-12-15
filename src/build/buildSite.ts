@@ -14,7 +14,72 @@ import { buildPaginatedPages, deletePagination } from "../pagination/index.js";
 
 import type { ParsedPages } from "./build.types.js";
 
-export async function buildSite({ dev }: { dev: boolean }) {
+type SiteDirs = {
+    siteDir: string,
+    stagingDir: string
+}
+
+/**
+ * Builds the site. In build mode the output is staged next to `_site` and its
+ * contents are swapped in only when every page has rendered, so a failed build
+ * leaves the previous one in place (issue #119). The staging folder is removed
+ * when the build itself fails; once the swap has started it is kept, so a swap
+ * that fails part way still leaves the new build next to the site.
+ */
+export async function buildSite(options: { dev: boolean }) {
+    const { siteDir, stagingDir } = await siteDirs()
+
+    if (options.dev) {
+        await buildInto(options, { siteDir, stagingDir })
+
+        return
+    }
+
+    try {
+        await buildInto(options, { siteDir, stagingDir })
+    } catch (error) {
+        try {
+            await fs.rm(stagingDir, { recursive: true, force: true })
+        } catch {
+            // Cleanup is best effort; the build error is what matters.
+        }
+
+        throw error
+    }
+
+    await swapInStagedBuild(siteDir, stagingDir)
+}
+
+async function siteDirs(): Promise<SiteDirs> {
+    const config = await loadConfig()
+    const root = process.cwd()
+
+    // path.resolve drops a trailing slash, so "_siteDir": "dist/" stages in
+    // "dist.tmp" instead of "dist/.tmp", which the swap would clear away.
+    const siteDir = path.resolve(root, config._siteDir)
+
+    return { siteDir, stagingDir: `${siteDir}.tmp` }
+}
+
+/**
+ * Replaces the contents of `_site` with the staged build. The folder itself is
+ * kept, so a symlinked or in-use `_site` keeps working and keeps its
+ * permissions, and a build that produced nothing still leaves an empty `_site`.
+ * The staging folder is only removed once every entry has been copied, so a
+ * swap that fails part way leaves the new build in `_site.tmp`.
+ */
+async function swapInStagedBuild(siteDir: string, stagingDir: string) {
+    await clearFolder(siteDir)
+    await fs.mkdir(siteDir, { recursive: true })
+
+    for (const entry of await fs.readdir(stagingDir)) {
+        await fs.cp(path.join(stagingDir, entry), path.join(siteDir, entry), { recursive: true })
+    }
+
+    await fs.rm(stagingDir, { recursive: true, force: true })
+}
+
+async function buildInto({ dev }: { dev: boolean }, { stagingDir }: SiteDirs) {
     const config = await loadConfig()
     const root = process.cwd()
 
@@ -24,7 +89,6 @@ export async function buildSite({ dev }: { dev: boolean }) {
     const layoutsDir = path.join(root, config.layoutsDir)
     const publicDir = path.join(root, config.publicDir)
     const outputDir = path.join(root, config.outputDir)
-    const _siteDir = path.join(root, config._siteDir)
     const themeDir = path.join(root, config.themeDir)
     const themeLayouts = path.join(themeDir, "layouts")
 
@@ -56,12 +120,19 @@ export async function buildSite({ dev }: { dev: boolean }) {
         
     }
 
-    // If we are in build mode then we must clear out the _siteDir before rebuilding to ensure fresh content
+    // In build mode the site is written to a staging folder and only swapped
+    // into place once every page has rendered, so a build that fails part way
+    // leaves the last good _site untouched (issue #119).
+    const buildDir = dev ? outputDir : stagingDir
+
     if (!dev) {
-        await clearFolder(_siteDir)
+        await clearFolder(buildDir)
+        // A build with no pages and no public folder creates nothing, and the
+        // swap needs a staging folder to read from.
+        await fs.mkdir(buildDir, { recursive: true })
     }
 
-    await copyPublic(publicDir, themeDir, dev ? outputDir : _siteDir) // Switch folders based on dev bool
+    await copyPublic(publicDir, themeDir, buildDir) // Switch folders based on dev bool
 
     const pages = await scanDir(contentDir, contentDir) // Scan the directory for content pages
 
@@ -163,8 +234,8 @@ export async function buildSite({ dev }: { dev: boolean }) {
             for (const { html, pageNumber } of paginatedOutputs) {
                 const pagePath = 
                     pageNumber === 1 ? 
-                        path.join(dev ? outputDir : _siteDir, safeRoute, "index.html") : 
-                        path.join(dev ? outputDir : _siteDir, safeRoute, "page", String(pageNumber), "index.html")
+                        path.join(buildDir, safeRoute, "index.html") : 
+                        path.join(buildDir, safeRoute, "page", String(pageNumber), "index.html")
 
                 let outputHtml = html
 
@@ -184,7 +255,7 @@ export async function buildSite({ dev }: { dev: boolean }) {
             }
 
             const baseOutputPath = path.join(
-                dev ? outputDir : _siteDir,
+                buildDir,
                 page.route === "/" ? "" : safeRoute,
                 "index.html"
             )
@@ -211,7 +282,7 @@ export async function buildSite({ dev }: { dev: boolean }) {
         let outputHtml = await buildPage(collections, data, html)
 
         const outputPath = path.join(
-            dev ? outputDir : _siteDir,
+            buildDir,
             page.route === "/" ? "" : safeRoute,
             "index.html"
         )

@@ -3,6 +3,7 @@ import path from "path"
 import fs from "fs-extra"
 
 import { clear } from "../../src/commands/index.js"
+import { skipGeneratedOutput } from "./fixtureCopy.js"
 
 describe("SiteMD CLI Commands Integration Tests", () => {
     const originalDir = process.cwd()
@@ -22,7 +23,7 @@ describe("SiteMD CLI Commands Integration Tests", () => {
         if (fs.existsSync(cmdFixturePath)) {
             fs.rmSync(cmdFixturePath, { recursive: true, force: true })
         }
-        fs.copySync(fixturePath, cmdFixturePath)
+        fs.copySync(fixturePath, cmdFixturePath, { filter: skipGeneratedOutput })
 
         if (fs.existsSync(tempFolder)) {
             fs.rmSync(tempFolder, { recursive: true, force: true })
