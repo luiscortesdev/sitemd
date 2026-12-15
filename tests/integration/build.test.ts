@@ -1,3 +1,4 @@
+import os from "os"
 import path from "path"
 import fs from "fs-extra"
 import matter from "gray-matter"
@@ -7,7 +8,9 @@ import { JSDOM } from "jsdom"
 import { build } from "../../src/commands/build.js"
 
 describe("SiteMD Build Pipeline", () => {
-    const fixturePath = path.resolve(__dirname, "../fixtures/basic-site")
+    const sourceFixturePath = path.resolve(__dirname, "../fixtures/basic-site")
+    const fixturePath = fs.mkdtempSync(path.join(os.tmpdir(), "sitemd-build-"))
+    fs.copySync(sourceFixturePath, fixturePath)
     const outDir = path.join(fixturePath, "_site")
 
     // Paths to Expected Html Files
@@ -50,8 +53,9 @@ describe("SiteMD Build Pipeline", () => {
         blogDocument = blogDom.window.document
     })
 
-    afterAll(() => {
+    afterAll(async () => {
         vi.restoreAllMocks()
+        await fs.remove(fixturePath)
     })
     
 
