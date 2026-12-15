@@ -5,7 +5,6 @@ import { describe, it, expect, vi, beforeAll, afterAll } from "vitest"
 import { JSDOM } from "jsdom"
 
 import { runDev } from "../../src/dev/runDev.js"
-import { skipGeneratedOutput } from "./fixtureCopy.js"
 import { setDebugMode} from "../../src/utils/index.js"
 
 describe("SiteMD Dev Server, Live Reload, and Caching", () => {
@@ -98,7 +97,7 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
         if (fs.existsSync(devFixturePath)) {
             fs.rmSync(devFixturePath, { recursive: true, force: true })
         }
-        fs.copySync(fixturePath, devFixturePath, { filter: skipGeneratedOutput })
+        fs.copySync(fixturePath, devFixturePath)
 
         await new Promise(resolve => setTimeout(resolve, 1000))
 
