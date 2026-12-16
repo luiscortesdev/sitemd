@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest"
+import os from "os"
 import path from "path"
 import fs from "fs-extra"
 
@@ -9,24 +10,20 @@ describe("SiteMD CLI Commands Integration Tests", () => {
 
     // Paths to the basic site fixture and the dev site fixture
     const fixturePath = path.resolve(__dirname, "../fixtures/basic-site")
-    const cmdFixturePath = path.resolve(__dirname, "../fixtures/cmd-site")
+    let cmdFixturePath: string | undefined
 
     // Paths to files in the updates folder
     const dummyCache = path.join(path.resolve(__dirname, "../fixtures/updates/dummyCache.json"))
 
     // Paths to files we need in the site
-    const tempFolder = path.join(cmdFixturePath, ".sitemd")
-    const cacheFile = path.join(tempFolder, "cache.json")
+    let cacheFile: string
 
     beforeAll(async () => {
-        if (fs.existsSync(cmdFixturePath)) {
-            fs.rmSync(cmdFixturePath, { recursive: true, force: true })
-        }
-        fs.copySync(fixturePath, cmdFixturePath)
+        cmdFixturePath = await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-cmd-"))
+        await fs.copy(fixturePath, cmdFixturePath)
 
-        if (fs.existsSync(tempFolder)) {
-            fs.rmSync(tempFolder, { recursive: true, force: true })
-        }
+        const tempFolder = path.join(cmdFixturePath, ".sitemd")
+        cacheFile = path.join(tempFolder, "cache.json")
         fs.ensureDirSync(tempFolder)
 
         fs.copyFileSync(dummyCache, cacheFile)
@@ -37,10 +34,8 @@ describe("SiteMD CLI Commands Integration Tests", () => {
     afterAll(async () => {
         process.chdir(originalDir)
 
-        await new Promise(resolve => setTimeout(resolve, 1000))
-
-        if (fs.existsSync(cmdFixturePath)) {
-            fs.rmSync(cmdFixturePath, { recursive: true, force: true })
+        if (cmdFixturePath) {
+            await fs.remove(cmdFixturePath)
         }
 
         vi.restoreAllMocks()
