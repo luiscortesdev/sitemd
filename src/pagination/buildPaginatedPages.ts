@@ -20,14 +20,15 @@ export async function buildPaginatedPages(page: PageFile, data: PageData, html: 
     }
 
     const paginated = paginate(items, perPage)
+    const numberedPageBase = page.route === "/" ? "/page" : `${page.route}/page`
 
     for (let i = 0; i < paginated.length; i++) {
         const pageNumber = i + 1
         const pageItems = paginated[i]
         if (!pageItems) continue
 
-        const prevUrl = i === 0 ? null : ( i === 1 ? page.route : `${page.route}/page/${pageNumber - 1}` )
-        const nextUrl = i + 1 < paginated.length ? `${page.route}/page/${pageNumber + 1}` : null
+        const prevUrl = i === 0 ? null : (i === 1 ? page.route : `${numberedPageBase}/${pageNumber - 1}`)
+        const nextUrl = i + 1 < paginated.length ? `${numberedPageBase}/${pageNumber + 1}` : null
 
         const pagination: Pagination = {
             items: pageItems,
