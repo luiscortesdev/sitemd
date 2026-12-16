@@ -8,10 +8,5 @@ export default defineConfig({
         },
         retry: process.env.CI ? 2 : 0,
         include: ["tests/**/*.test.ts"],
-    },
-    server: {
-        watch: {
-            ignored: ["**/tests/fixtures/dev-site/**", "**/tests/fixtures/cmd-site/**"]
-        }
     }
 })

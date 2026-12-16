@@ -9,24 +9,18 @@ import { build } from "../../src/commands/build.js"
 
 describe("SiteMD Build Pipeline", () => {
     const sourceFixturePath = path.resolve(__dirname, "../fixtures/basic-site")
-    const fixturePath = fs.mkdtempSync(path.join(os.tmpdir(), "sitemd-build-"))
-    fs.copySync(sourceFixturePath, fixturePath)
-    const outDir = path.join(fixturePath, "_site")
-
-    // Paths to Expected Html Files
-    const indexPath = path.join(outDir, "index.html")
-    const aboutPath = path.join(outDir, "about", "index.html")
-    const blogPath = path.join(outDir, "blog", "index.html")
-    const post1Path = path.join(outDir, "blog", "posts", "post1", "index.html")
-    const post2Path = path.join(outDir, "blog", "posts", "post2", "index.html")
-    const publicStylesPath = path.join(outDir, "styles.css")
-
-    // Paths to Expected Output Folders
-    const directoryFolderPath = path.join(outDir, "directory")
-    const directoryPagesFolder = path.join(directoryFolderPath, "page")
+    let fixturePath: string | undefined
+    let indexPath: string
+    let aboutPath: string
+    let blogPath: string
+    let post1Path: string
+    let post2Path: string
+    let publicStylesPath: string
+    let directoryFolderPath: string
+    let directoryPagesFolder: string
 
     // Paths to Content Folders
-    const postsFolder = path.join(fixturePath, "content", "blog", "posts")
+    const postsFolder = path.join(sourceFixturePath, "content", "blog", "posts")
 
     // Placeholder for document object for html files we will test.
     let homeDocument: Document;
@@ -34,6 +28,18 @@ describe("SiteMD Build Pipeline", () => {
 
     // Configure the framework to function properly with tests.
     beforeAll(async () => {
+        fixturePath = await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-build-"))
+        await fs.copy(sourceFixturePath, fixturePath)
+        const outDir = path.join(fixturePath, "_site")
+        indexPath = path.join(outDir, "index.html")
+        aboutPath = path.join(outDir, "about", "index.html")
+        blogPath = path.join(outDir, "blog", "index.html")
+        post1Path = path.join(outDir, "blog", "posts", "post1", "index.html")
+        post2Path = path.join(outDir, "blog", "posts", "post2", "index.html")
+        publicStylesPath = path.join(outDir, "styles.css")
+        directoryFolderPath = path.join(outDir, "directory")
+        directoryPagesFolder = path.join(directoryFolderPath, "page")
+
         vi.spyOn(process, "cwd").mockReturnValue(fixturePath)
 
         vi.spyOn(process, "exit").mockImplementation(() => undefined as never)
@@ -55,7 +61,9 @@ describe("SiteMD Build Pipeline", () => {
 
     afterAll(async () => {
         vi.restoreAllMocks()
-        await fs.remove(fixturePath)
+        if (fixturePath) {
+            await fs.remove(fixturePath)
+        }
     })
     
 
