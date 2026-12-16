@@ -1,17 +1,22 @@
 import chokidar, { type FSWatcher } from "chokidar"
+import path from "path"
 
 import { loadConfig } from "../config/index.js"
 import { logger } from "../utils/index.js"
 
 export async function watchFiles(onChange: () => Promise<void>, onDeletion: (path: string) => Promise<void>): Promise<FSWatcher> {
-    const config = await loadConfig()
+    const root = process.cwd()
+    const config = await loadConfig(root)
 
 
     const watcher = chokidar.watch(
         [config.contentDir, config.layoutsDir, config.publicDir, config.themeDir],
         {
             ignoreInitial: true,
-            ignored: ["**/.sitemd/**", "**/dist/**", "**/node_modules/**", /(^|[/\\])\../, "**/_site/**"],
+            cwd: root,
+            disableGlobbing: true,
+            ignored: (watchedPath) => path.relative(root, watchedPath).split(path.sep)
+                .some((part) => part.startsWith(".") || ["dist", "node_modules", "_site"].includes(part)),
             persistent: true,
         }
     )
