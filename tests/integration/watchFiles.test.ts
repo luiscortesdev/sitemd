@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { watchFiles } from "../../src/dev/watchFiles.js"
 
 describe("SiteMD file watcher", () => {
+    const originalDir = process.cwd()
+
     let temporaryDir: string
     let root: string
     let watcher: Awaited<ReturnType<typeof watchFiles>> | undefined
@@ -16,16 +18,17 @@ describe("SiteMD file watcher", () => {
         root = path.join(temporaryDir, ".hidden", "site (copy)")
         await fs.copy(path.resolve(__dirname, "../fixtures/basic-site"), root)
         watcher = undefined
+
+        process.chdir(root)
     })
 
     afterEach(async () => {
-        vi.restoreAllMocks()
         await watcher?.close()
+        process.chdir(originalDir)
         await fs.remove(temporaryDir)
     })
 
     it("reports file changes below a dot-prefixed parent with a project-relative path", async () => {
-        vi.spyOn(process, "cwd").mockReturnValue(root)
         const onChange = vi.fn(async () => {})
         const onDeletion = vi.fn(async () => {})
         watcher = await watchFiles(onChange, onDeletion)
@@ -39,7 +42,6 @@ describe("SiteMD file watcher", () => {
     })
 
     it("goes quiet after a watched content directory is deleted", async () => {
-        vi.spyOn(process, "cwd").mockReturnValue(root)
         watcher = await watchFiles(async () => {}, async () => {})
         const relativeDir = path.join("content", "directory")
         const removed: string[] = []
