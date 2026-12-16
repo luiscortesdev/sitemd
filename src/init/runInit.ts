@@ -4,13 +4,15 @@ import path from "path"
 import { availableThemes, initTheme, themeExists } from "./initTheme.js"
 import { initConfig } from "./initConfig.js"
 import { initFolders } from "./initFolders.js"
+import { loadConfig } from "../config/index.js"
 import { logger } from "../utils/index.js"
 
 export async function runInit(options: { theme: string }) {
     const root = process.cwd()
 
-    if (fsSync.existsSync(path.join(root, "/layouts")) && fsSync.existsSync(path.join(root, "/public")) && fsSync.existsSync(path.join(root, "/content")) && fsSync.existsSync(path.join(root, "/theme")) && fsSync.existsSync(path.join(root, "sitemd.config.js"))) {
+    if (fsSync.existsSync(path.join(root, "sitemd.config.js"))) {
         logger.notice("PROJECT IS ALREADY INITIALIZED!")
+        logger.info("USE sitemd addtheme <theme> TO ADD A THEME.")
         return
     }
 
@@ -26,8 +28,9 @@ export async function runInit(options: { theme: string }) {
     logger.process("INITIALIZING PROJECT...")
     
     try {
-        await initFolders(["layouts", "public", "content"])
         await initConfig()
+        const { layoutsDir, publicDir, contentDir } = await loadConfig(root)
+        await initFolders([layoutsDir, publicDir, contentDir])
         await initTheme(options.theme)
     } catch (error) {
         if (error instanceof Error) {
