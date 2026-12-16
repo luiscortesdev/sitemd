@@ -5,7 +5,8 @@ import { describe, it, expect, vi, beforeAll, afterAll } from "vitest"
 import { JSDOM } from "jsdom"
 
 import { runDev } from "../../src/dev/runDev.js"
-import { setDebugMode} from "../../src/utils/index.js"
+import { loadCache } from "../../src/cache/index.js"
+import { normalizePath, setDebugMode } from "../../src/utils/index.js"
 
 describe("SiteMD Dev Server, Live Reload, and Caching", () => {
     const originalDir = process.cwd()
@@ -375,16 +376,22 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
         )
     })
 
-    it("Should rebuild when a file is deleted, cleanup the page in the output", async () => {
+    it("Should remove a deleted file from the output and cache", async () => {
+        const removedKey = normalizePath(post5ContentPath, path.sep)
+        const retainedKey = normalizePath(post2ContentPath, path.sep)
         expect(fs.existsSync(post5Path)).toBe(true)
         expect(fs.existsSync(post5ContentPath)).toBe(true)
+        expect((await loadCache()).pages[removedKey]).toBeDefined()
         
         fs.rmSync(post5ContentFolderPath, { recursive: true })
 
         await vi.waitFor(
-            () => {
+            async () => {
                 expect(fs.existsSync(post5Path)).toBe(false)
                 expect(fs.existsSync(post2Path)).toBe(true)
+                const { pages } = await loadCache()
+                expect(pages[removedKey]).toBeUndefined()
+                expect(pages[retainedKey]).toBeDefined()
             },
             {
                 timeout: 3000,
