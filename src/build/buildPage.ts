@@ -2,6 +2,7 @@ import path from "path"
 import nunjucks from "nunjucks"
 
 import { loadConfig } from "../config/index.js";
+import { toLayoutFileName } from "../layouts/index.js"
 
 import type { Collections } from "../collections/index.js";
 import type { PageData } from "./build.types.js";
@@ -51,7 +52,7 @@ export async function buildPage(collections: Collections, data: PageData, html: 
     
     const layoutName = data.layout || "default"
 
-    const layout = layoutName.endsWith(".njk") ? layoutName : layoutName + ".njk"
+    const layout = toLayoutFileName(layoutName)
 
     let outputHtml: string
 

@@ -8,7 +8,7 @@ import { buildPage } from "./buildPage.js"
 import { copyPublic } from "./copyPublic.js"
 import { loadCache, saveCache, invalidateLayoutCascade, invalidateCollections } from "../cache/index.js"
 import { hashContent, outputExists, clearFolder, logger, normalizePath } from "../utils/index.js"
-import { buildLayoutGraph, resolveLayout } from "../layouts/index.js"
+import { buildLayoutGraph, resolveLayout, toLayoutFileName } from "../layouts/index.js"
 import { buildCollections, buildCollectionsGraph } from "../collections/index.js"
 import { buildPaginatedPages, deletePagination } from "../pagination/index.js";
 
@@ -189,7 +189,7 @@ async function buildInto({ dev }: { dev: boolean }, { stagingDir }: SiteDirs) {
     for (const {page, data, html, hash} of parsedPages) {
         const cached = cache.pages[page.absolutePath]
 
-        const pageLayout = data.layout.endsWith(".njk") ? data.layout : data.layout + ".njk"
+        const pageLayout = toLayoutFileName(data.layout)
 
         // Only skip if we are in dev mode and all other conditions are true.
         if (

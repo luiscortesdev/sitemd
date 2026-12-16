@@ -1,4 +1,5 @@
 import { areStringArraysEqual, logger } from "../utils/index.js";
+import { toLayoutFileName } from "../layouts/index.js"
 
 import type { SiteMDCache } from "./index.js";
 import type { CollectionsGraph } from "../collections/index.js";
@@ -83,7 +84,7 @@ export function invalidateCollections(
         const data = page.data
         const pageUsedCollections: string[] = data.usesCollections ?? []
 
-        const pageLayout = data.layout.endsWith(".njk") ? data.layout : data.layout + ".njk"
+        const pageLayout = toLayoutFileName(data.layout)
 
         pageUsedCollections.forEach(collection => {
             if (collectionsWithMemberChanges.has(collection)) {
