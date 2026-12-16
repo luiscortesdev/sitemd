@@ -162,7 +162,9 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
                 console.error("FILE WATCHER CLOSED WITH ERROR:", err);
             }
         }
-        
+
+        // Let a rebuild that is still running finish before its folder is removed
+        await new Promise(resolve => setTimeout(resolve, 1000))
         process.chdir(originalDir)
 
         if (devFixturePath) {
