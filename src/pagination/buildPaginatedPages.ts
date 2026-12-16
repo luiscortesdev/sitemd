@@ -40,7 +40,8 @@ export async function buildPaginatedPages(page: PageFile, data: PageData, html: 
             prevPage: pageNumber - 1,
             prevUrl: prevUrl,
             nextUrl: nextUrl,
-            baseUrl: page.route,
+            // Empty on the home page, so layouts can build links like `{{ baseUrl }}/page/2`
+            baseUrl: page.route === "/" ? "" : page.route,
         }
 
         const outputHtml = await buildPage(collections, data, html, pagination)
