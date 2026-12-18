@@ -2,6 +2,7 @@ import path from "path"
 
 import { loadConfig } from "../config/index.js"
 import { loadCache, saveCache } from "../cache/index.js"
+import { normalizePath } from "../utils/index.js"
 
 export async function deleteCache(fullPath: string, fileName: string, topLevelDir: string, secondLevelDir: string) {
     const root = process.cwd()
@@ -12,12 +13,7 @@ export async function deleteCache(fullPath: string, fileName: string, topLevelDi
     const themeLayoutsConfigDir = path.join(config.themeDir, config.layoutsDir)
     
     if (topLevelDir === config.contentDir) {
-        for (const page in cache.pages) {
-            if (page === fullPath) {
-                delete cache.pages[page]
-                break
-            }
-        }
+        delete cache.pages[normalizePath(fullPath, path.sep)]
     }
 
     if (topLevelDir === config.layoutsDir || topAndSecondLevelDir === themeLayoutsConfigDir) {
