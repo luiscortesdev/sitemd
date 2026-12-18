@@ -8,7 +8,7 @@ import { buildPage } from "./buildPage.js"
 import { copyPublic } from "./copyPublic.js"
 import { loadCache, saveCache, invalidateLayoutCascade, invalidateCollections } from "../cache/index.js"
 import { hashContent, outputExists, clearFolder, logger, normalizePath } from "../utils/index.js"
-import { buildLayoutGraph, resolveLayout } from "../layouts/index.js"
+import { buildLayoutGraph, resolveLayout, toLayoutFileName } from "../layouts/index.js"
 import { buildCollections, buildCollectionsGraph } from "../collections/index.js"
 import { buildPaginatedPages, deletePagination } from "../pagination/index.js";
 
@@ -171,11 +171,11 @@ async function buildInto({ dev }: { dev: boolean }, { stagingDir }: SiteDirs) {
     logger.debug("FULL PARSED PAGES OBJECT: ", util.inspect(parsedPages, { depth: null, colors: true }))
 
     // Get the full page objects for the pages belonging to each collection
-    const collections = await buildCollections(parsedPages)
+    const collections = await buildCollections(parsedPages, cache)
     logger.debug("COLLECTIONS FOR BUILDING PAGE: ", collections)
 
     // Get just the absolute path for the pages belonging to each collection
-    const collectionsGraph = await buildCollectionsGraph(parsedPages)
+    const collectionsGraph = await buildCollectionsGraph(parsedPages, cache)
     logger.debug("COLLECTIONS GRAPH FOR CACHING: ", collectionsGraph)
     
     // Get layouts who are being used in pages with changed collections, collections whose member pages have changed, and collections whose
@@ -189,7 +189,7 @@ async function buildInto({ dev }: { dev: boolean }, { stagingDir }: SiteDirs) {
     for (const {page, data, html, hash} of parsedPages) {
         const cached = cache.pages[page.absolutePath]
 
-        const pageLayout = data.layout.endsWith(".njk") ? data.layout : data.layout + ".njk"
+        const pageLayout = toLayoutFileName(data.layout)
 
         // Only skip if we are in dev mode and all other conditions are true.
         if (

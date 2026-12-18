@@ -3,6 +3,10 @@ import path from "path"
 
 import { logger } from "../utils/index.js"
 
+export function toLayoutFileName(name: string): string {
+    return name.endsWith(".njk") ? name : `${name}.njk`
+}
+
 export async function resolveLayout(layoutName: string, userLayoutsDir: string, themeLayoutsDir: string): Promise<string> {
     const userLayout = path.join(userLayoutsDir, layoutName)
     const themeLayout = path.join(themeLayoutsDir, layoutName)
