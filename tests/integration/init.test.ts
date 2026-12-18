@@ -52,6 +52,44 @@ describe("runInit theme validation", () => {
         expect(fsSync.existsSync(path.join(tmpDir, "theme", "layouts"))).toBe(true)
     })
 
+    it("leaves a folder that already has a theme/ untouched, then a later init with it removed succeeds", async () => {
+        tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-init-"))
+        process.chdir(tmpDir)
+        await fs.mkdir(path.join(tmpDir, "theme"))
+        await fs.writeFile(path.join(tmpDir, "theme", "keep.txt"), "mine")
+
+        const exitSpy = vi.spyOn(process, "exit").mockImplementation((code) => {
+            throw new Error(`process.exit(${code})`)
+        })
+        const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+        const logSpy = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        // A theme folder already there: non-zero exit, and no project files created beside it.
+        await expect(runInit({ theme: "default" })).rejects.toThrow("process.exit(1)")
+        expect(exitSpy).toHaveBeenCalledWith(1)
+        for (const entry of ["layouts", "public", "content", "sitemd.config.js"]) {
+            expect(fsSync.existsSync(path.join(tmpDir, entry))).toBe(false)
+        }
+        expect(await fs.readdir(path.join(tmpDir, "theme"))).toEqual(["keep.txt"])
+
+        const rendered = [...errorSpy.mock.calls, ...logSpy.mock.calls]
+            .map((call) => call.join(" "))
+            .join("\n")
+        expect(rendered).toContain("A THEME FOLDER ALREADY EXISTS")
+        expect(rendered).toContain("RENAME OR REMOVE IT")
+        // addtheme needs a config, which a failed init leaves none of, so it is not the advice here.
+        expect(rendered).not.toContain("addtheme")
+
+        // With the folder gone, the same init finishes the job and copies the starter content.
+        await fs.rm(path.join(tmpDir, "theme"), { recursive: true })
+        await runInit({ theme: "default" })
+        for (const entry of ["layouts", "public", "content", "theme", "sitemd.config.js"]) {
+            expect(fsSync.existsSync(path.join(tmpDir, entry))).toBe(true)
+        }
+        expect(fsSync.existsSync(path.join(tmpDir, "theme", "layouts", "default.njk"))).toBe(true)
+        expect(fsSync.existsSync(path.join(tmpDir, "content", "index.md"))).toBe(true)
+    })
+
     it("rejects a path that exists but is not a bundled theme and lists the bundled themes", async () => {
         tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-init-"))
         process.chdir(tmpDir)
