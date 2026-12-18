@@ -4,9 +4,7 @@ import path from "path"
 
 import { logger } from "../utils/index.js"
 
-import type { NewFolderTypes } from "./init.types.js"
-
-export async function initFolders(folders: NewFolderTypes[]) {
+export async function initFolders(folders: string[]) {
     const root = process.cwd()
 
     for (const folder of folders) {

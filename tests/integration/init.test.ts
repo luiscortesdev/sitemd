@@ -159,4 +159,23 @@ describe("sitemd init integration tests", () => {
         expect(await fs.readFile(themeLayoutPath, "utf-8")).toBe(originalLayout)
         expect(fsSync.existsSync(path.join(tmpDir!, "theme", "content"))).toBe(false)
     })
+
+    it("preserves an initialized project that no longer has a theme directory", async () => {
+        await init({ theme: "default" })
+
+        const configPath = path.join(tmpDir!, "sitemd.config.js")
+        const contentPath = path.join(tmpDir!, "content", "index.md")
+        const themePath = path.join(tmpDir!, "theme")
+        const config = (await fs.readFile(configPath, "utf-8")) + "\n// keep this comment\n"
+        const content = "# My site\n"
+
+        await fs.writeFile(configPath, config)
+        await fs.writeFile(contentPath, content)
+        await fs.rm(themePath, { recursive: true })
+        await init({ theme: "minimal" })
+
+        expect(await fs.readFile(configPath, "utf-8")).toBe(config)
+        expect(await fs.readFile(contentPath, "utf-8")).toBe(content)
+        expect(fsSync.existsSync(themePath)).toBe(false)
+    })
 })
