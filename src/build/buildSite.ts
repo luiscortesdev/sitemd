@@ -171,11 +171,11 @@ async function buildInto({ dev }: { dev: boolean }, { stagingDir }: SiteDirs) {
     logger.debug("FULL PARSED PAGES OBJECT: ", util.inspect(parsedPages, { depth: null, colors: true }))
 
     // Get the full page objects for the pages belonging to each collection
-    const collections = await buildCollections(parsedPages)
+    const collections = await buildCollections(parsedPages, cache)
     logger.debug("COLLECTIONS FOR BUILDING PAGE: ", collections)
 
     // Get just the absolute path for the pages belonging to each collection
-    const collectionsGraph = await buildCollectionsGraph(parsedPages)
+    const collectionsGraph = await buildCollectionsGraph(parsedPages, cache)
     logger.debug("COLLECTIONS GRAPH FOR CACHING: ", collectionsGraph)
     
     // Get layouts who are being used in pages with changed collections, collections whose member pages have changed, and collections whose

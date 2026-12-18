@@ -1,11 +1,8 @@
-import { loadCache } from "../cache/index.js"
-
+import type { SiteMDCache } from "../cache/index.js"
 import type { ParsedPages } from "../build/index.js"
 import type { Collections } from "./collections.types.js"
 
-export async function buildCollections(pages: ParsedPages[]): Promise<Collections> {
-    const cache = await loadCache()
-
+export async function buildCollections(pages: ParsedPages[], cache: SiteMDCache): Promise<Collections> {
     const collections: Collections = {}
     collections["all"] = []
 
