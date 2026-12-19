@@ -4,6 +4,27 @@ import { createServer } from "http"
 
 import { logger } from "../utils/index.js"
 
+const contentTypes: Record<string, string> = {
+    ".html": "text/html; charset=utf-8",
+    ".htm": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+    ".json": "application/json",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".ico": "image/vnd.microsoft.icon",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+}
+
 export async function startServer(outDir: string, port = 3000, host = "127.0.0.1") {
     const root = path.resolve(outDir)
 
@@ -25,7 +46,8 @@ export async function startServer(outDir: string, port = 3000, host = "127.0.0.1
             }
 
             const data = await fs.readFile(filePath)
-            res.writeHead(200)
+            const extension = path.extname(filePath).toLowerCase()
+            res.writeHead(200, { "Content-Type": contentTypes[extension] ?? "application/octet-stream" })
             res.end(data)
         } catch {
             res.writeHead(404)
