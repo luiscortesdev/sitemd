@@ -41,7 +41,8 @@ describe("initTheme error coloring", () => {
         await expect(initTheme("default")).rejects.toThrow("THEME FOLDER ALREADY EXISTS.");
         expect(spy).toHaveBeenCalledOnce();
         const rendered = spy.mock.calls[0]!.join(" ");
-        expect(rendered).toContain("RUN 'sitemd addtheme'");
+        expect(rendered).toContain("RENAME OR REMOVE IT");
+        expect(rendered).toContain("sitemd init");
         expect(rendered).not.toContain("\x1b[");
     });
 });
