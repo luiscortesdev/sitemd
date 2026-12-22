@@ -136,6 +136,14 @@ async function buildInto({ dev }: { dev: boolean }, { stagingDir }: SiteDirs) {
 
     const pages = await scanDir(contentDir, contentDir) // Scan the directory for content pages
 
+    // Drop deleted pages here, so saving the cache below doesn't bring them back.
+    const existingPaths = new Set(pages.map((page) => page.absolutePath))
+    for (const cachedPath in cache.pages) {
+        if (!existingPaths.has(cachedPath)) {
+            delete cache.pages[cachedPath]
+        }
+    }
+
     const parsedPages: ParsedPages[] = []
     for (const page of pages) {
         const source = await fs.readFile(page.absolutePath, "utf-8")
