@@ -4,29 +4,43 @@ import path from "path"
 import { loadConfig } from "../config/index.js"
 import { logger } from "../utils/index.js"
 
+function contains(directory: string, file: string) {
+    const relative = path.relative(directory, file)
+    return relative !== ".." && !relative.startsWith(".." + path.sep) && !path.isAbsolute(relative)
+}
+
 export async function watchFiles(onChange: () => Promise<void>, onDeletion: (path: string) => Promise<void>): Promise<FSWatcher> {
     const root = process.cwd()
     const config = await loadConfig(root)
+    const inputs = [config.contentDir, config.layoutsDir, config.publicDir, config.themeDir]
+        .map(directory => path.resolve(root, directory))
+    const isInput = (file: string) => inputs.some(directory => contains(directory, file))
 
-
+    // Chokidar can miss new folders when several watched paths start out missing.
+    // Watch their common root and allow traversal through parents of nested inputs.
     const watcher = chokidar.watch(
-        [config.contentDir, config.layoutsDir, config.publicDir, config.themeDir],
+        ".",
         {
             ignoreInitial: true,
             cwd: root,
             disableGlobbing: true,
-            ignored: (watchedPath) => path.relative(root, watchedPath).split(path.sep)
-                .some((part) => part.startsWith(".") || ["dist", "node_modules", "_site"].includes(part)),
+            ignored: (watchedPath) => {
+                const parts = path.relative(root, watchedPath).split(path.sep)
+                if (parts.some(part => part.startsWith(".") || ["dist", "node_modules", "_site"].includes(part))) return true
+                return !isInput(watchedPath) && !inputs.some(directory => contains(watchedPath, directory))
+            },
             persistent: true,
         }
     )
 
-    watcher.on("unlink", async (path) => {
+    watcher.on("unlink", async (deletedPath) => {
+        if (!isInput(path.resolve(root, deletedPath))) return
         logger.debug("A FILE HAS BEEN DELETED!")
-        await onDeletion(path)
+        await onDeletion(deletedPath)
     })
 
     watcher.on("all", async (event, changedPath) => {
+        if (!isInput(path.resolve(root, changedPath))) return
         logger.debug(`[CHOKIDAR] EVENT: '${event}' ON FILE: ${changedPath}`)
         await onChange()
     })

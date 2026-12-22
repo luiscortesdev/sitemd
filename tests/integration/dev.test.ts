@@ -9,6 +9,46 @@ import { runDev } from "../../src/dev/runDev.js"
 import { loadCache } from "../../src/cache/index.js"
 import { normalizePath, setDebugMode } from "../../src/utils/index.js"
 
+it("serves a theme and rebuilds its layout when theme and public were missing at startup", async () => {
+    const originalDir = process.cwd()
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-new-theme-"))
+    let dev: Awaited<ReturnType<typeof runDev>> | undefined
+
+    try {
+        process.chdir(root)
+        await fs.writeFile("sitemd.config.js", 'export default { site: { title: "Test", url: "http://localhost" } }')
+        await fs.outputFile("layouts/local.njk", "<body>Local</body>")
+        await fs.outputFile("content/index.md", "---\ntitle: Test\nlayout: local\n---\n")
+        await fs.outputFile("staged/public/style.css", "body { color: red }")
+        await fs.outputFile("staged/layouts/page.njk", "<body>First layout</body>")
+
+        dev = await runDev()
+        const address = dev.server.address()
+        if (!address || typeof address === "string") throw new Error("Missing dev server port")
+        const get = async (url: string) => (await fetch(`http://127.0.0.1:${address.port}${url}`)).text()
+        const waitFor = async (url: string, text: string) => {
+            await vi.waitFor(async () => expect(await get(url)).toContain(text), { timeout: 3000 })
+        }
+
+        await fs.rename("staged", "theme")
+        await waitFor("/style.css", "color: red")
+        await fs.outputFile("public/extra.txt", "Added later")
+        await waitFor("/extra.txt", "Added later")
+        await fs.writeFile("content/index.md", "---\ntitle: Test\nlayout: page\n---\n")
+        await waitFor("/", "First layout")
+        await fs.writeFile("theme/layouts/page.njk", "<body>Updated layout</body>")
+        await waitFor("/", "Updated layout")
+    } finally {
+        if (dev) {
+            const { watcher, server } = dev
+            await watcher.close()
+            await new Promise<void>(resolve => server.close(() => resolve()))
+        }
+        process.chdir(originalDir)
+        await fs.remove(root)
+    }
+}, 15000)
+
 describe("SiteMD Dev Server, Live Reload, and Caching", () => {
     const originalDir = process.cwd()
 

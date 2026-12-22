@@ -41,6 +41,25 @@ describe("SiteMD file watcher", () => {
         await vi.waitFor(() => expect(onDeletion).toHaveBeenCalledWith(relativeFile))
     })
 
+    it("watches nested input folders without watching siblings or generated files", async () => {
+        await fs.writeFile("sitemd.config.js", `
+            export default {
+                site: { title: "Test", url: "http://localhost" },
+                themeDir: "assets/theme"
+            }
+        `)
+        const ignored = ["assets/theme-copy", "assets/other", ".sitemd", "content/dist", "content/node_modules", "_site"]
+        for (const dir of ["assets/theme", ...ignored]) {
+            await fs.outputFile(path.join(dir, "file.txt"), "test")
+        }
+        watcher = await watchFiles(async () => {}, async () => {})
+        const watched = watcher.getWatched()
+        expect(watched[path.join("assets", "theme")]).toContain("file.txt")
+        for (const dir of ignored) {
+            expect(watched[path.normalize(dir)]).toBeUndefined()
+        }
+    })
+
     it("goes quiet after a watched content directory is deleted", async () => {
         watcher = await watchFiles(async () => {}, async () => {})
         const relativeDir = path.join("content", "directory")
