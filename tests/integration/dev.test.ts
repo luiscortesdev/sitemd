@@ -96,7 +96,8 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
 
     // Setup dev server
     beforeAll(async () => {
-        devFixturePath = await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-dev-"))
+        // macOS reports its temp folder through a symlink, but cache keys use the real path
+        devFixturePath = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-dev-")))
         await fs.copy(fixturePath, devFixturePath)
         outDir = path.join(devFixturePath, ".sitemd", "output")
         indexPath = path.join(outDir, "index.html")
