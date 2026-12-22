@@ -1,11 +1,9 @@
-import { loadCache } from "../cache/index.js";
 
 import type { ParsedPages } from "../build/build.types.js";
+import type { SiteMDCache } from "../cache/cache.types.js";
 import type { CollectionsGraph } from "./collections.types.js";
 
-export async function buildCollectionsGraph(parsedPages: ParsedPages[]) {
-    const cache = await loadCache()
-
+export async function buildCollectionsGraph(parsedPages: ParsedPages[], cache: SiteMDCache) {
     const collectionsGraph: CollectionsGraph = {}
     
     for (const { page, data, hash } of parsedPages) {
