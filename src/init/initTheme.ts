@@ -38,7 +38,7 @@ export async function initTheme(theme: string) {
     
     // If the theme has content, we copy it to the user's content folder.
     const contentPath = path.join(themeDir, "content")
-    const userContentDir = path.join(process.cwd(), "content")
+    const userContentDir = path.join(process.cwd(), config.contentDir)
     
     if (fsSync.existsSync(contentPath)) {
         if (await directoryEmpty(userContentDir) === false) {

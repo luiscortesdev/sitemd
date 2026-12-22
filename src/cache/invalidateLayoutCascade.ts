@@ -1,4 +1,5 @@
 import { logger } from "../utils/index.js";
+import { toLayoutFileName } from "../layouts/index.js"
 
 import type { LayoutMap } from "../layouts/index.js";
 import type { SiteMDCache } from "./cache.types.js";
@@ -27,7 +28,8 @@ export function invalidateLayoutCascade(layout: string, graph: LayoutMap, cache:
 
     logger.debug(`AFFECTED LAYOUTS WHO WERE DEPENDENT ON THE CHANGED LAYOUT ${layout}: `, affectedLayouts)
     for (const page in cache.pages) {
-        if (cache.pages[page] && affectedLayouts.has(cache.pages[page].layout)) {
+        const entry = cache.pages[page]
+        if (entry && affectedLayouts.has(toLayoutFileName(entry.layout))) {
             delete cache.pages[page]
         }
     }

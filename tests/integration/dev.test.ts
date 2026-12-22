@@ -1,3 +1,4 @@
+import os from "os"
 import path from "path"
 import fs from "fs-extra"
 import matter from "gray-matter"
@@ -13,42 +14,42 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
 
     // Paths to the basic site fixture and the dev site fixture
     const fixturePath = path.resolve(__dirname, "../fixtures/basic-site")
-    const devFixturePath = path.resolve(__dirname, "../fixtures/dev-site")
+    let devFixturePath: string | undefined
 
     // Path to folder containing the ouput dev site
-    const outDir = path.join(devFixturePath, ".sitemd", "output")
+    let outDir: string
 
     // Paths to top level html files in the output dev site
-    const indexPath = path.join(outDir, "index.html")
-    const aboutPath = path.join(outDir, "about", "index.html")
-    const blogPath = path.join(outDir, "blog", "index.html")
+    let indexPath: string
+    let aboutPath: string
+    let blogPath: string
 
     // Paths to the folder/files in the output/blog/posts directory in the output dev site
-    const postsFolderPath = path.join(outDir, "blog", "posts")
-    const post2Path = path.join(postsFolderPath, "post2", "index.html")
-    const post5Path = path.join(postsFolderPath, "post5", "index.html")
-    const directoryFolderPath = path.join(outDir, "directory")
-    const directoryPagesFolder = path.join(directoryFolderPath, "page")
+    let postsFolderPath: string
+    let post2Path: string
+    let post5Path: string
+    let directoryFolderPath: string
+    let directoryPagesFolder: string
 
     // Paths to folders in the content folder of the dev site
-    const postsContentFolderPath = path.join(devFixturePath, "content", "blog", "posts")
-    const post2ContentFolderPath = path.join(postsContentFolderPath, "post2")
-    const post5ContentFolderPath = path.join(postsContentFolderPath, "post5")
+    let postsContentFolderPath: string
+    let post2ContentFolderPath: string
+    let post5ContentFolderPath: string
 
     // Paths to files in the content folder of the dev site
-    const post1ContentPath = path.join(postsContentFolderPath, "post1", "index.md")
-    const post2ContentPath = path.join(postsContentFolderPath, "post2", "index.md")
-    const post3ContentPath = path.join(postsContentFolderPath, "post3", "index.md")
-    const post4ContentPath = path.join(postsContentFolderPath, "post4", "index.md")
-    const post5ContentPath = path.join(postsContentFolderPath, "post5", "index.md")
-    const post6ContentPath = path.join(postsContentFolderPath, "post6", "index.md")
+    let post1ContentPath: string
+    let post2ContentPath: string
+    let post3ContentPath: string
+    let post4ContentPath: string
+    let post5ContentPath: string
+    let post6ContentPath: string
 
     // Paths to top level files in the content folder of the dev site
-    const indexContentPath = path.join(devFixturePath, "content", "index.md")
-    const directoryContentPath = path.join(devFixturePath, "content", "directory", "index.md")
+    let indexContentPath: string
+    let directoryContentPath: string
     
     // Paths to top level files in the theme folder of the dev site
-    const defaultLayoutThemePath = path.join(devFixturePath, "theme", "layouts", "default.njk")
+    let defaultLayoutThemePath: string
 
     type DevInstances = Awaited<ReturnType<typeof runDev>>
 
@@ -95,12 +96,29 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
 
     // Setup dev server
     beforeAll(async () => {
-        if (fs.existsSync(devFixturePath)) {
-            fs.rmSync(devFixturePath, { recursive: true, force: true })
-        }
-        fs.copySync(fixturePath, devFixturePath)
-
-        await new Promise(resolve => setTimeout(resolve, 1000))
+        devFixturePath = await fs.mkdtemp(path.join(os.tmpdir(), "sitemd-dev-"))
+        await fs.copy(fixturePath, devFixturePath)
+        outDir = path.join(devFixturePath, ".sitemd", "output")
+        indexPath = path.join(outDir, "index.html")
+        aboutPath = path.join(outDir, "about", "index.html")
+        blogPath = path.join(outDir, "blog", "index.html")
+        postsFolderPath = path.join(outDir, "blog", "posts")
+        post2Path = path.join(postsFolderPath, "post2", "index.html")
+        post5Path = path.join(postsFolderPath, "post5", "index.html")
+        directoryFolderPath = path.join(outDir, "directory")
+        directoryPagesFolder = path.join(directoryFolderPath, "page")
+        postsContentFolderPath = path.join(devFixturePath, "content", "blog", "posts")
+        post2ContentFolderPath = path.join(postsContentFolderPath, "post2")
+        post5ContentFolderPath = path.join(postsContentFolderPath, "post5")
+        post1ContentPath = path.join(postsContentFolderPath, "post1", "index.md")
+        post2ContentPath = path.join(postsContentFolderPath, "post2", "index.md")
+        post3ContentPath = path.join(postsContentFolderPath, "post3", "index.md")
+        post4ContentPath = path.join(postsContentFolderPath, "post4", "index.md")
+        post5ContentPath = path.join(postsContentFolderPath, "post5", "index.md")
+        post6ContentPath = path.join(postsContentFolderPath, "post6", "index.md")
+        indexContentPath = path.join(devFixturePath, "content", "index.md")
+        directoryContentPath = path.join(devFixturePath, "content", "directory", "index.md")
+        defaultLayoutThemePath = path.join(devFixturePath, "theme", "layouts", "default.njk")
 
         process.chdir(devFixturePath)
         
@@ -140,18 +158,18 @@ describe("SiteMD Dev Server, Live Reload, and Caching", () => {
             watcher.removeAllListeners()
 
             try {
-                watcher.close();
+                await watcher.close()
             } catch (err) {
                 console.error("FILE WATCHER CLOSED WITH ERROR:", err);
             }
         }
-        
+
+        // Let a rebuild that is still running finish before its folder is removed
+        await new Promise(resolve => setTimeout(resolve, 1000))
         process.chdir(originalDir)
 
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        if (fs.existsSync(devFixturePath)) {
-            fs.rmSync(devFixturePath, { recursive: true, force: true })
+        if (devFixturePath) {
+            await fs.remove(devFixturePath)
         }
 
         vi.restoreAllMocks()
