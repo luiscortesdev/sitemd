@@ -53,6 +53,30 @@ describe("SiteMD Dev Server file serving", () => {
         expect(await rawGet(port, "/about")).toEqual({ status: 200, body: "<h1>about</h1>" })
     })
 
+    it("uses the HTML type for a directory index", async () => {
+        const response = await fetch(`http://127.0.0.1:${port}/about`)
+        expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8")
+        expect(await response.text()).toBe("<h1>about</h1>")
+    })
+
+    it.each([
+        ["page.html", "text/html; charset=utf-8"],
+        ["styles.css", "text/css; charset=utf-8"],
+        ["app.js", "text/javascript; charset=utf-8"],
+        ["module.mjs", "text/javascript; charset=utf-8"],
+        ["logo.svg", "image/svg+xml"],
+        ["icon.PNG", "image/png"],
+        ["type.woff2", "font/woff2"],
+        ["unknown.bin", "application/octet-stream"],
+    ])("serves %s with its content type and original bytes", async (name, type) => {
+        const bytes = Buffer.from([0x00, 0x7f, 0xff])
+        await fs.outputFile(path.join(outDir, name), bytes)
+        const response = await fetch(`http://127.0.0.1:${port}/${name}`)
+        expect(response.status).toBe(200)
+        expect(response.headers.get("content-type")).toBe(type)
+        expect(Buffer.from(await response.arrayBuffer())).toEqual(bytes)
+    })
+
     it("refuses path traversal outside the output folder", async () => {
         for (const requestPath of ["/../secret.txt", "/about/../../secret.txt", "/../output-private/secret.txt"]) {
             const res = await rawGet(port, requestPath)
