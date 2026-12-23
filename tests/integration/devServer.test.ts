@@ -85,6 +85,35 @@ describe("SiteMD Dev Server file serving", () => {
         }
     })
 
+    it("serves a path with a query string", async () => {
+        await fs.outputFile(path.join(outDir, "styles.css"), "body { color: red }")
+        expect(await rawGet(port, "/styles.css?v=2")).toEqual({ status: 200, body: "body { color: red }" })
+    })
+
+    it("serves a percent-encoded path", async () => {
+        await fs.outputFile(path.join(outDir, "my page", "index.html"), "<h1>spaced</h1>")
+        expect(await rawGet(port, "/my%20page/")).toEqual({ status: 200, body: "<h1>spaced</h1>" })
+        expect(await rawGet(port, "/my%20page")).toEqual({ status: 200, body: "<h1>spaced</h1>" })
+    })
+
+    it("does not read a path starting with // as a hostname", async () => {
+        expect(await rawGet(port, "//about")).toEqual({ status: 200, body: "<h1>about</h1>" })
+        expect(await rawGet(port, "//")).toEqual({ status: 200, body: "<h1>home</h1>" })
+    })
+
+    it("refuses a percent-encoded traversal outside the output folder", async () => {
+        for (const requestPath of ["/%2e%2e%2fsecret.txt", "/%2e%2e%2foutput-private/secret.txt", "/%2e%2e/%2e%2e/secret.txt", "/about/%2e%2e%2f%2e%2e%2fsecret.txt"]) {
+            const res = await rawGet(port, requestPath)
+            expect([403, 404]).toContain(res.status)
+            expect(res.body).not.toContain("SECRET")
+        }
+    })
+
+    it("answers a malformed percent escape with 400", async () => {
+        const res = await rawGet(port, "/%zz")
+        expect(res.status).toBe(400)
+    })
+
     it("listens on the loopback interface by default", () => {
         expect((server.address() as AddressInfo).address).toBe("127.0.0.1")
     })

@@ -29,7 +29,21 @@ export async function startServer(outDir: string, port = 3000, host = "127.0.0.1
     const root = path.resolve(outDir)
 
     const server = createServer(async (req, res) => {
-        let filePath = path.resolve(root, "." + (req.url || "/"))
+        // req.url carries the query string and is still percent-encoded, so read the path
+        // from the parsed URL and decode it before it is joined to the output folder.
+        // Decoding comes first on purpose: "%2e%2e%2f" only turns into "../" once decoded,
+        // so the traversal check below has to see the decoded path, not the raw one.
+        let decodedPath: string
+        try {
+            const { pathname } = new URL("http://localhost" + (req.url ?? "/"))
+            decodedPath = decodeURIComponent(pathname)
+        } catch {
+            res.writeHead(400)
+            res.end("Bad Request")
+            return
+        }
+
+        let filePath = path.resolve(root, "." + decodedPath)
 
         // Refuse anything that resolves outside the output folder (e.g. "/../../file")
         if (filePath !== root && !filePath.startsWith(root + path.sep)) {
