@@ -35,7 +35,7 @@ export async function startServer(outDir: string, port = 3000, host = "127.0.0.1
         // so the traversal check below has to see the decoded path, not the raw one.
         let decodedPath: string
         try {
-            const { pathname } = new URL(req.url ?? "/", "http://localhost")
+            const { pathname } = new URL("http://localhost" + (req.url ?? "/"))
             decodedPath = decodeURIComponent(pathname)
         } catch {
             res.writeHead(400)
