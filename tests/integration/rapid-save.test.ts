@@ -12,7 +12,7 @@ it("rebuilds for a second save that lands a few milliseconds after the first", a
 
     try {
         process.chdir(root)
-        await fs.writeFile("sitemd.config.js", 'export default { site: { title: "Test", url: "http://localhost" } }')
+        await fs.writeFile("sitemd.config.js", 'export default { site: { title: "Test", url: "http://localhost" }, dev: { port: 3126 } }')
         await fs.outputFile("layouts/local.njk", "<body>{{ title }}</body>")
         await fs.outputFile("content/index.md", "---\ntitle: First\nlayout: local\n---\n")
 
