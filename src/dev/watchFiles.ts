@@ -24,6 +24,11 @@ export async function watchFiles(onChange: () => Promise<void>, onDeletion: (pat
             ignoreInitial: true,
             cwd: root,
             disableGlobbing: true,
+            // Chokidar drops a change event for a file it already reported less than 50 ms
+            // earlier and never repeats it, so an editor save followed by a formatter writing
+            // the same file rebuilt from the older content. Waiting for the write to settle
+            // folds the two into one event that reads the final file.
+            awaitWriteFinish: { stabilityThreshold: 60, pollInterval: 10 },
             ignored: (watchedPath) => {
                 const parts = path.relative(root, watchedPath).split(path.sep)
                 if (parts.some(part => part.startsWith(".") || ["dist", "node_modules", "_site"].includes(part))) return true
