@@ -24,10 +24,10 @@ export async function handleCleanup(path: string) {
     const topAndSecondLevelDir = PATH.join(topLevelDir, secondLevelDir)
 
     if (topLevelDir === config.layoutsDir || topAndSecondLevelDir === PATH.join(config.themeDir, config.layoutsDir)) {
-        deleteCache(fileName, topLevelDir, secondLevelDir)
+        await deleteCache(fileName, topLevelDir, secondLevelDir)
     }
 
     if (topLevelDir === config.contentDir || topLevelDir === config.publicDir || topAndSecondLevelDir === PATH.join(config.themeDir, config.publicDir)) {
-        deleteOutput(path)
+        await deleteOutput(path)
     }
 }

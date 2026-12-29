@@ -160,7 +160,7 @@ Watching a file system for changes is incredibly chaotic. After a user runs `sit
 
 In an effort to prevent infinite build loops, crashes during rapid file modifications, and inconsistent rebuilds on slower machines, SiteMD implements an industry standard event-handling architecture.
 * **Debouncing:** Rapid file-system events are debounced to group mass-file changes into a single rebuild.
-* **Queued Mutex Locks:** If a file changes *while* the framework is actively building, the event isn't dropped. Instead, it is queued and triggers a secondary build immediately after the first one completes. This ensures zero race conditions, consistency across different hardware, and deterministic outputs.
+* **Queued Mutex Locks:** If a file changes *while* the framework is actively building, the event isn't dropped. Instead, it is queued and triggers a secondary build immediately after the first one completes. Deletions join the same queue: a file removed while a build is running is cleaned up once that build finishes, so the cache and the output folder are only ever changed by one thing at a time. This ensures zero race conditions, consistency across different hardware, and deterministic outputs.
 * **Websockets:** Once the rebuild safely completes, a WebSocket payload is sent to the browser to instantly trigger a live reload.
 
 ## Testing
