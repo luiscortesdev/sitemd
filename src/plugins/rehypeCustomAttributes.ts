@@ -3,10 +3,28 @@ import { visit } from 'unist-util-visit';
 import type { Root, Element } from 'hast'
 import type { Plugin } from 'unified';
 
+const CLASS_TOKEN = /^\.[^\s.]+$/
+const ID_TOKEN = /^#[^\s#]+$/
+const KEY_VALUE_TOKEN = /^[A-Za-z_][\w-]*=[^\s]+$/
+
+// An attribute block is `{...}` whose every whitespace-separated token is a class (`.name`), an
+// id (`#name`) or a key=value pair. Anything else is text that happens to contain braces.
+function isAttributeBlock(attrString: string): boolean {
+    const tokens = attrString.trim().split(/\s+/).filter((token) => token.length > 0)
+    if (tokens.length === 0) return false
+    return tokens.every(
+        (token) => CLASS_TOKEN.test(token) || ID_TOKEN.test(token) || KEY_VALUE_TOKEN.test(token),
+    )
+}
+
 export function rehypeCustomAttributes(): ReturnType<Plugin<[], Root>> {
     return (tree: Root) => {
         
         visit(tree, 'element', (node: Element) => {
+            // Code is content, not markup: a brace at the end of a code sample is part of the
+            // sample, so never read attributes out of `code` or `pre` elements.
+            if (node.tagName === 'code' || node.tagName === 'pre') return;
+
             const children = node.children;
             if (!children || children.length === 0) return;
 
@@ -23,6 +41,10 @@ export function rehypeCustomAttributes(): ReturnType<Plugin<[], Root>> {
                     // Store attributes in curly brackets
                     const attrString = match[1];
                     if (!attrString) return
+
+                    // Only a block made of real attribute tokens is an attribute block. Prose that
+                    // happens to end in braces (`body { color: red }`) stays in the text.
+                    if (!isAttributeBlock(attrString)) return
             
                     // Remove the curly brackets from the html.
                     lastChild.value = lastChild.value.replace(/\s*\{[^}]+\}\s*$/, '');
