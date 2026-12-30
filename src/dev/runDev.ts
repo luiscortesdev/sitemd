@@ -26,6 +26,16 @@ export async function runDev() {
     let isBuilding = false
     let buildPending = false
 
+    // Everything that reads or writes the cache or the output folder runs one at a time. A
+    // deletion used to run beside a rebuild, so both could read and write cache.json at once and
+    // whichever finished last won (#74).
+    let cacheQueue: Promise<unknown> = Promise.resolve()
+    const oneAtATime = <T>(task: () => Promise<T>): Promise<T> => {
+        const run = cacheQueue.then(task, task)
+        cacheQueue = run.catch(() => undefined)
+        return run
+    }
+
     const watcher = await watchFiles(
         async () => {
             if (isBuilding) {
@@ -37,23 +47,25 @@ export async function runDev() {
 
             isBuilding = true
 
-            do {
-                buildPending = false
+            await oneAtATime(async () => {
+                do {
+                    buildPending = false
 
-                try {
-                    const reloadBuildStart = performance.now()
-                    logger.process("CHANGED DETECTED. REBUILDING...")
+                    try {
+                        const reloadBuildStart = performance.now()
+                        logger.process("CHANGED DETECTED. REBUILDING...")
 
-                    await buildSite({ dev: true })
+                        await buildSite({ dev: true })
 
-                    timer("Reload", reloadBuildStart)
+                        timer("Reload", reloadBuildStart)
 
-                    reload()
-                } catch (error) {
+                        reload()
+                    } catch (error) {
 
-                    logger.error("BUILD FAILED DURING RELOAD WITH ERROR:", error);
-                }
-            } while (buildPending)
+                        logger.error("BUILD FAILED DURING RELOAD WITH ERROR:", error);
+                    }
+                } while (buildPending)
+            })
 
             isBuilding = false
             
@@ -61,7 +73,18 @@ export async function runDev() {
         async (path) => {
             const cleanupStart = performance.now()
 
-            await handleCleanup(path)
+            // A deletion waits for any rebuild in flight and holds the queue while it removes the
+            // page and its cache entry, so the cache always ends up matching the files on disk
+            // (#74).
+            await oneAtATime(async () => {
+                try {
+                    await handleCleanup(path)
+                } catch (error) {
+                    // A deletion that lands while the server is shutting down must not take the
+                    // dev process with it.
+                    logger.error("CLEANUP FAILED DURING RELOAD WITH ERROR:", error)
+                }
+            })
 
             timer("Cleanup", cleanupStart)
         }
